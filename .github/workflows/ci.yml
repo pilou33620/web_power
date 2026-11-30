@@ -10,6 +10,6 @@ jobs:
       # le serveur : fichiers servis et refusés, Host, méthodes, en-têtes, ligne de commande
       - name: Serveur (Rust)
         run: cargo test -p power
-      # les graphismes viennent de la bibliothèque commune web_engine : ils se modifient là-bas, pas ici
-      - name: Graphismes (identiques à la bibliothèque web_engine)
+      # les graphismes viennent de la bibliothèque de web_engine_3D : ils se modifient là-bas, pas ici
+      - name: Graphismes (identiques à la bibliothèque web_engine_3D)
         run: bash outils/maj-graphismes.sh --verifier

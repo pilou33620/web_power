@@ -1,4 +1,4 @@
-// Le moteur unique de web_engine (graphismes/rendu) : il tient le canevas #carte, la caméra et ses gestes, la boucle d'images,
+// Le moteur de web_engine_3D (graphismes/rendu : l'interface de web_engine sur le moteur 3D) : il tient le canevas #carte, la caméra et ses gestes, la boucle d'images,
 // le plateau (terrain, nature, rivières, mer, saisons, neige), la météo, l'heure du jour et la brume des terres inexplorées.
 // Le jeu, en scripts classiques (defer) qui partagent leurs déclarations, s'exécute après ce module, dans l'ordre des balises.
 // Il garde ses unités (une case de 10, carte centrée sur l'origine) : il dessine dans MONDE, un groupe ramené à l'échelle

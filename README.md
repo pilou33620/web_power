@@ -46,7 +46,7 @@ cd web_power
 
 ## Jouer
 
-Le jeu est une page web, sans installation ni compilation : `index.html` charge ses styles (`css/`), ses scripts (`js/`) et le moteur graphique de web_engine (`graphismes/`). Voir [Organisation des fichiers](#organisation-des-fichiers).
+Le jeu est une page web, sans installation ni compilation : `index.html` charge ses styles (`css/`), ses scripts (`js/`) et le moteur graphique de web_engine_3D (`graphismes/`). Voir [Organisation des fichiers](#organisation-des-fichiers).
 
 - **Localement** : `./demarrer_WEB_POWER.sh --local` (Windows : `demarrer_WEB_POWER.cmd --local`), puis l'adresse affichée. Le moteur est en modules JavaScript, que les navigateurs refusent quand on ouvre `index.html` directement (`file://`). Seules les polices viennent d'internet : sans connexion, le jeu marche avec les polices du système.
 - **En ligne** : activez GitHub Pages sur la branche `main` (Settings → Pages). Le jeu sera alors disponible à l'adresse `https://pilou33620.github.io/web_power/`.
@@ -185,10 +185,10 @@ Le découpage reprend celui de web_cao : une page, un dossier `css/` et des scri
 | Fichier | Contenu |
 |---|---|
 | `index.html` | la page : structure HTML, chargement du moteur et des scripts |
-| `graphismes/` | **la bibliothèque graphique commune web_engine** : son moteur unique (`rendu/` : scène, caméra, plateau, nature, météo, heure du jour, modèles des installations et des quartiers) et three.js (`three/`). Ne pas modifier ici : les graphismes se modifient dans web_engine (`lib/`), puis `bash outils/maj-graphismes.sh` ; la CI vérifie que ce dossier est identique à web_engine, et l'action « graphismes » propose chaque lundi la dernière version |
+| `graphismes/` | **la bibliothèque graphique de web_engine_3D** (son dossier `lib/`) : le moteur 3D (`engine/` : rendu, caméra, terrain en piliers, végétation, eau, ciel et heure du jour, météo, nuages, brouillard) sous l'interface de web_engine (`rendu/` : scène, plateau, modèles des installations et des quartiers, vie, routes, crises) et three.js (`three/`). Ne pas modifier ici : les graphismes se modifient dans web_engine_3D (`src/`, puis `npm run lib`), puis `bash outils/maj-graphismes.sh` ; la CI vérifie que ce dossier est identique à `lib/` de web_engine_3D, et l'action « graphismes » propose chaque lundi la dernière version |
 | `css/style.css` | tous les styles, mises en page paysage et portrait comprises |
 | `js/00-appareil.js` | détection ordinateur, tablette ou téléphone, avant l'affichage |
-| `js/01-moteur.js` | branche le moteur de web_engine : canevas, caméra, boucle, plateau, ciel ; `MONDE`, le groupe où le jeu dessine en ses unités |
+| `js/01-moteur.js` | branche le moteur de web_engine_3D : canevas, caméra, boucle, plateau, ciel ; `MONDE`, le groupe où le jeu dessine en ses unités |
 | `js/01-outils.js` | utilitaires, grille hexagonale |
 | `js/02-terrain.js` | génération des cartes et du terrain |
 | `js/03-plateau.js` | la carte du jeu donnée au moteur (terrain, rivière, villes, fermes, terres inexplorées), matériaux, quartiers, fumées et éoliennes du jeu |
@@ -218,9 +218,9 @@ Le découpage reprend celui de web_cao : une page, un dossier `css/` et des scri
 
 Les scripts sont des scripts classiques chargés dans l'ordre de leur numéro : ils partagent leurs déclarations, donc un fichier peut utiliser ce que les précédents ont défini. Seul le moteur (`js/01-moteur.js` et `graphismes/`) est en modules ES : le jeu se joue donc par un serveur (`demarrer_WEB_POWER`), pas en ouvrant `index.html` directement.
 
-**Le moteur et le jeu :** le moteur de web_engine compte une case pour 1 et place la case (0, 0) à l'origine ; le jeu garde ses unités (une case de 10, carte centrée) et dessine dans `MONDE`, un groupe ramené à l'échelle du moteur. Le plateau, la caméra, la météo, l'heure du jour et la brume des terres inexplorées sont ceux du moteur ; le jeu leur donne sa carte, son horloge et sa météo.
+**Le moteur et le jeu :** le moteur de web_engine_3D compte une case pour 1 et place la case (0, 0) à l'origine ; le jeu garde ses unités (une case de 10, carte centrée) et dessine dans `MONDE`, un groupe ramené à l'échelle du moteur. Le plateau, la caméra, la météo, l'heure du jour et la brume des terres inexplorées sont ceux du moteur ; le jeu leur donne sa carte, son horloge et sa météo.
 
-Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*.js` et les modules du moteur (`graphismes/rendu/*.js`, `graphismes/three/`).
+Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*.js` et les modules du moteur (`graphismes/rendu/*.js`, `graphismes/engine/*.js`, `graphismes/three/`).
 
 ## Banc d'équilibrage
 

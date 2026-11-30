@@ -47,9 +47,11 @@ fn statique(chemin: &str) -> Option<String> {
     let ok = match dossier {
         "" => nom == "index.html",
         "css" => nom.strip_suffix(".css").is_some_and(|b| mot(b, false)),
-        "js" | "graphismes/rendu" => nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
+        "js" | "graphismes/rendu" | "graphismes/engine" => nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
         "graphismes/three" | "graphismes/three/addons/utils" => nom.strip_suffix(".js").is_some_and(|b| mot(b, true)),
-        _ => false,
+        // les modules d'exemples de three.js qu'importe le moteur (post-traitements, shaders…)
+        d => d.strip_prefix("graphismes/three/examples/jsm/").is_some_and(|s| s.split('/').all(|x| mot(x, false)))
+            && nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
     };
     ok.then(|| c.to_string())
 }
@@ -365,6 +367,7 @@ mod essais {
             "/", "/index.html", "/css/style.css", "/js/00-appareil.js", "/js/25-boucle.js", "/js/01-moteur.js",
             "/graphismes/rendu/scene.js", "/graphismes/rendu/modernes.js", "/graphismes/three/three.module.js",
             "/graphismes/three/three.core.js", "/graphismes/three/addons/utils/BufferGeometryUtils.js",
+            "/graphismes/engine/Engine.js", "/graphismes/three/examples/jsm/postprocessing/EffectComposer.js",
         ] {
             assert_eq!(s("GET", c), 200, "{c}");
         }
@@ -376,6 +379,8 @@ mod essais {
             "/graphismes/power/01-outils.js", "/graphismes/rendu/../../serveur.py", "/graphismes/rendu/rendu.css",
             "/graphismes/three/LICENSE", "/graphismes/three/VERSION", "/graphismes/three/../../serveur.py",
             "/graphismes/rendu/sous/x.js", "/Cargo.toml", "/rust/power/src/serveur.rs", "/js/.cache.js",
+            "/graphismes/engine/../../serveur.py", "/graphismes/engine/sous/x.js", "/graphismes/three/examples/jsm/../../LICENSE",
+            "/graphismes/three/examples/jsm/postprocessing/.x.js", "/graphismes/three/examples/jsm/.cache/x.js",
         ] {
             assert_eq!(s("GET", c), 404, "{c}");
         }
