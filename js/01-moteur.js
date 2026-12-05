@@ -16,6 +16,7 @@ import { sillage } from '../graphismes/rendu/eau.js';
 import { climat, bouffee } from '../graphismes/rendu/vie.js';
 import { majBrouillard, sansBrouillard } from '../graphismes/rendu/brouillard.js';
 import * as boue from '../graphismes/rendu/boue.js';
+import * as reseaux from '../graphismes/rendu/reseaux.js';
 import { mergeGeometries } from '../graphismes/three/addons/utils/BufferGeometryUtils.js';
 
 const MONDE = new M.THREE.Group();
@@ -24,5 +25,5 @@ M.scene.add(MONDE);
 
 window.THREE = M.THREE;
 window.mergeGeometries = mergeGeometries;
-window.MOTEUR = { ...M, MONDE, plateau, toon, modernes, appliquerMeteo, forcerHeure, climat, bouffee, majBrouillard, sansBrouillard, boue, foudreSur, chantierVivant, piquetGreve, poserVoie, lueur, sillage,
+window.MOTEUR = { ...M, MONDE, plateau, toon, modernes, reseaux, appliquerMeteo, forcerHeure, climat, bouffee, majBrouillard, sansBrouillard, boue, foudreSur, chantierVivant, piquetGreve, poserVoie, lueur, sillage,
   manifAntinucleaire, panache, chute, reflets, blackout, retablir, eteint, enBlackout };

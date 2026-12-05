@@ -2,15 +2,15 @@
 // ============================================================ le jeu dans le moteur de web_engine
 // Le moteur (js/01-moteur.js) dessine le plateau ; le jeu pose ses ouvrages, lignes, conduites et superpositions dans MONDE,
 // en ses unités : une case de R = 10, la carte centrée sur l'origine.
-const { MONDE, plateau: PLATEAU_M, toon: TOON, modernes: MODERNES } = MOTEUR;
+const { MONDE, plateau: PLATEAU_M, toon: TOON, modernes: MODERNES, reseaux: RES_M } = MOTEUR;
 MONDE.position.set(OX / R, 0, OZ / R);
 const scene = MONDE, toile = MOTEUR.canvas, zone = $('#zone'), renderer = MOTEUR.renderer;
 const MER_Y = -1.5;  // la surface de la mer du moteur (−0,15 case), en unités du jeu
-const { degrade, MAT, CONT, lot, put } = TOON;
-const FANT = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: degrade, transparent: true, opacity: .7, depthWrite: false });
-const CHANT = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: degrade, transparent: true, opacity: .42, depthWrite: false });
+const { MAT, CONT, lot, put } = TOON;
+// fantôme de construction, chantier et ouvrages en retrait des vues : le matériau du moteur en transparence
+const FANT = TOON.translucide(.7), CHANT = TOON.translucide(.42);
 const MAT_SOL = PLATEAU_M.MAT_SOL, MAT_RIV = PLATEAU_M.MAT_RIV;  // terrain, décor et rivières du moteur : assombris dans les vues réseau
-const GHOST = new THREE.MeshToonMaterial({ color: 0xa3a89a, gradientMap: degrade, transparent: true, opacity: .32, depthWrite: false });
+const GHOST = TOON.translucide(.32, 0xa3a89a);
 const CONT_V = { eau: new THREE.MeshBasicMaterial({ color: 0x38b6ff, side: THREE.BackSide }), elec: new THREE.MeshBasicMaterial({ color: 0xffc94d, side: THREE.BackSide }), dechets: new THREE.MeshBasicMaterial({ color: 0xf0a35e, side: THREE.BackSide }) };
 for (const m of [FANT, GHOST]) MOTEUR.sansBrouillard(m);
 
@@ -19,7 +19,7 @@ function transfere(src, L, x, y, z, ry = 0, s = 1) { for (const k of ['g', 'o'])
 /** Fige un lot dans parent (MONDE par défaut) ; les matériaux translucides (fantôme, chantier) n'ont ni contours ni ombres. */
 function fige(L, parent = scene, mat = MAT) {
   const plein = mat === MAT || mat === MAT_SOL || mat === MAT_RIV || mat === MOTEUR.boue.MAT_TERRE || mat === MOTEUR.boue.MAT_PAVE;
-  const grp = TOON.fige(plein ? L : { g: L.g, o: [] }, parent, mat);
+  const grp = TOON.fige(plein ? L : { ...L, o: [] }, parent, mat);  // (L.refait : le modèle du moteur, en transparence aussi)
   if (!plein) grp.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false; });
   return grp;
 }
@@ -87,7 +87,7 @@ const FUMEES = [], ROTORS = [], ANIMS = [];
 const rotor = () => rotorM();
 function dessinerQuartier(t, anim) {
   semer(t); MODERNES.semer(t); const L = lot(), ex = { fum: [], pieces: [] }, ry = (hache(t.q, t.r, 2) * 6 | 0) * Math.PI / 3;
-  QBAT[t.quartier](L, ex); t.grpQ = fige(L); t.grpQ.position.set(t.x, t.top, t.z); t.grpQ.rotation.y = ry; pieces(t.grpQ, ex);
+  QBAT[t.quartier](L, ex, annee(S.min)); t.grpQ = fige(L); t.grpQ.position.set(t.x, t.top, t.z); t.grpQ.rotation.y = ry; pieces(t.grpQ, ex);
   for (const f of ex.fum) FUMEES.push({ p: new THREE.Vector3(f[0], f[1], f[2]).applyAxisAngle(AXEY, ry).add(t.grpQ.position), vap: f[3], tic: rnd() * 2, q: t });
   if (anim) pop(t.grpQ);
 }
@@ -95,5 +95,10 @@ function dessinerQuartier(t, anim) {
 function pieces(grp, ex, mat = MAT, anime = true) {
   for (const p of ex.pieces) { const P = lot(); p.dessin(P); p.o = fige(P, grp, mat); p.o.position.set(...p.pos); p.base = p.o.position[p.axe]; }
   if (anime && ex.pieces.length) MODERNES.animer({ groupe: grp, fumees: [], rotors: [], lumieres: null, courant: [], pieces: ex.pieces });
+}
+/** Les quartiers suivent l'époque (brique et ardoise avant 1946, moins denses avant 1920) : tous redessinés quand elle change. */
+function redessinerQuartiers() {
+  FUMEES.splice(0, FUMEES.length, ...FUMEES.filter(f => !f.q));
+  for (const v of VILLES) for (const t of v.tuiles) { jeter(t.grpQ); dessinerQuartier(t, false); }
 }
 function pop(grp) { grp.scale.y = .01; ANIMS.push({ grp, t0: performance.now() }); }

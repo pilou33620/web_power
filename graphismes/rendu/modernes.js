@@ -5,15 +5,16 @@
 //   import { BAT, QBAT, bFerme, modele, animer, INSTALLATIONS, QUARTIERS, EPOQUES } from './modernes.js';
 //   const m = modele(BAT.nucleaire, 1); scene.add(m.groupe); animer(m);   // groupe à l'échelle du plateau (× 0,1)
 import { THREE, chaqueImage, pres } from './scene.js';
-import { lot, fige } from './toon.js';
+import { lot, fige, translucide } from './toon.js';
 import { climat, bouffee } from './vie.js';
 import { reflets, eteint } from './crises.js';
 import { feuPhare } from './nuit.js';
 import { ENERGIE } from '../engine/InstallationsEnergie.js';
 import { EAU } from '../engine/InstallationsEau.js';
 import { makeRng } from '../engine/noise.js';
-import { surfaceMaterial } from '../engine/shared.js';
-import { geoDe } from '../engine/models.js';
+import { geoDe, MODELS } from '../engine/models.js';
+import { REFAITS } from '../engine/Empire.js';
+import '../engine/Quartiers.js'; // (inscrit les quartiers de chaque époque dans MODELS)
 import { FEN, LUEUR } from '../engine/Maquette.js';
 import { modeleRefait, dansLot, oiseauRefait, arbreRefait, tasRefait, grueRefaite, pyloneRefait } from './refaits.js';
 import { toitRefait, dalleRefaite, cablesRefaits, rotorRefait } from './refaits_divers.js';
@@ -62,8 +63,17 @@ const relais = cles => Object.fromEntries(cles.map(cle => [cle, dessin(cle, INST
 /** Les installations : un dessin (L, ex) par clé, à donner à modele(). */
 const BAT = relais(['solaire', 'eolien', 'offshore', 'barrage', 'charbon', 'gaz', 'tac', 'biomasse', 'nucleaire', 'smr', 'fusion', 'batterie', 'poste', 'frontiere', 'grue', 'charbonG', 'usine', 'fil', 'fioul',
   'prise', 'potab', 'chateau', 'reservoir', 'forage', 'source', 'pompage', 'step', 'lagunage', 'dessal', 'forageP', 'decharge', 'decheterie', 'compost', 'tri', 'dangereux', 'garage', 'quai', 'metha', 'incin']);
-/** Les quartiers. */
-const QBAT = relais(['centre', 'residentiel', 'affaires', 'industriel', 'hopital', 'village']);
+/** Les quartiers : QBAT[cle](L, ex, annee). Sans année, ceux d'aujourd'hui ; avant 1946, les quartiers « industrie » du moteur
+ *  (brique, ardoise, cheminées d'usine), moins denses avant 1920 (niveau 2), et l'Hôtel-Dieu pour l'hôpital ; le village ne change pas. */
+const QMOD = relais(['centre', 'residentiel', 'affaires', 'industriel', 'hopital', 'village']);
+const QANC = { centre: 'industrie_q_centre', residentiel: 'industrie_q_residentiel', affaires: 'industrie_q_commerce', industriel: 'industrie_q_industrie' };
+const QANC_D = Object.fromEntries([1, 2].flatMap(niv => Object.entries(QANC).map(([cle, id]) => [cle + niv, dessin(`${id}|${niv}`, rng => MODELS[id](rng, niv))])));
+QANC_D.hopital1 = QANC_D.hopital2 = dessin('hopital|1900', rng => REFAITS.industrie.hopital(rng, 0));
+/** La période des quartiers d'une année du jeu : 1 (avant 1920), 2 (1920–1945), 3 (après 1945, ou sans année). */
+export const periodeQuartiers = an => (an === undefined || an >= 1946 ? 3 : an >= 1920 ? 2 : 1);
+const QBAT = Object.fromEntries(Object.keys(QMOD).map(cle => [cle, (L, ex, an) => {
+  const p = periodeQuartiers(an); return (p < 3 && QANC_D[cle + p] || QMOD[cle])(L, ex);
+}]));
 /** La ferme : cultures, ou élevage. */
 const bFerme = (L, elevage, ex) => dessin('ferme' + (elevage ? 'E' : 'C'), rng => ENERGIE.ferme(rng, !!elevage))(L, ex);
 // lignes électriques : poteau en bois en 15 kV, pylône en treillis au-delà, chacun à l'échelle de sa tension
@@ -107,7 +117,7 @@ function debordDecharge(n = 1) {
 export { BAT, QBAT, bFerme, rotor, pylone, semer, piece, oiseaux, fum, arbreVent, arbre, toit, sol, debordDecharge };
 
 // ------------------------------------------------------------------ assemblage et animations
-const CHANT = Object.assign(surfaceMaterial({ roughness: .7 }), { flatShading: true, transparent: true, opacity: .42, depthWrite: false }); // (le matériau du moteur, en transparence)
+const CHANT = translucide(.42); // (le matériau du moteur, en transparence)
 const BALLE = geoDe(g => g.ball(.55, 0xfff1a0)); // une particule du courant, dans le matériau lumineux du moteur
 
 /** Assemble un modèle : { groupe (THREE.Group à l'échelle du plateau : une case de 10 → 1), fumees: [[x, y, z, vapeur]] (coordonnées

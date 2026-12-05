@@ -33,13 +33,13 @@ export class Engine {
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1;
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap; // (PCFSoftShadowMap n'existe plus dans three.js 0.187 : il retombait déjà sur celui-ci)
     if (!canvas) container.appendChild(r.domElement);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 1000);
     this.rig = new CameraRig(this);
-    this.clock = new THREE.Clock();
+    this.clock = new THREE.Timer();
     this.qualityId = quality;
     this.q = { ...QUALITY[quality] };
     this._resize();
@@ -99,11 +99,11 @@ export class Engine {
   /** Ignore la mesure des FPS quelques secondes (génération, compilation des shaders). */
 
   start() {
-    this.clock.start();
+    this.clock.reset();
     let acc = 0, frames = 0, slow = 0;
     const loop = () => {
       requestAnimationFrame(loop);
-      const dt = Math.min(this.clock.getDelta(), 0.1);
+      this.clock.update(); const dt = Math.min(this.clock.getDelta(), 0.1);
       const sdt = dt * this.timeScale;
       this.time += sdt;
       U.uTime.value = this.time;

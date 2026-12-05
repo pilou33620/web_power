@@ -61,21 +61,8 @@ function dessinerLigne(l) {
     if (!extr && !sout) pylone(L, x, t.top, z, Math.atan2(-pz, px), l.kv);
     att.push({ x, z, y: t.top + (extr ? 4.5 : sout ? .6 : 8.4 * s), px, pz, extr: extr || sout });
   });
-  const C = lot();
-  for (const k of [-1, 1]) {
-    const pts = [];
-    for (let i = 0; i < att.length - 1; i++) {
-      const A = att[i], B = att[i + 1], ea = A.extr ? .6 : 3.3 * s, eb = B.extr ? .6 : 3.3 * s;
-      for (let st = 0; st <= 8; st++) {
-        const u = st / 8; if (i && !st) continue;
-        pts.push(new THREE.Vector3(A.x + A.px * ea * k + (B.x + B.px * eb * k - A.x - A.px * ea * k) * u, A.y + (B.y - A.y) * u - 1.8 * 4 * u * (1 - u), A.z + A.pz * ea * k + (B.z + B.pz * eb * k - A.z - A.pz * ea * k) * u));
-      }
-    }
-    put(C, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, l.kv === 15 ? .1 : l.kv === 63 ? .14 : .19, 4), 0xffffff, 0, 0, 0, 0, 0);
-  }
   l.grp = fige(L, scene, l.fin ? CHANT : MAT);
-  const mc = new THREE.MeshBasicMaterial({ color: 0x2d2621, transparent: !!l.fin, opacity: l.fin ? .4 : 1 }); mc.userData = {};
-  l.cables = new THREE.Mesh(mergeGeometries(C.g), mc); l.cables.userData.propre = true; l.grp.add(l.cables);
+  l.cables = RES_M.cables(att, l.kv, { chantier: !!l.fin }); l.grp.add(l.cables);  // les conducteurs en chaînette (bibliothèque)
   l.pts = att.map(a => new THREE.Vector3(a.x, a.y - .9, a.z));
   l.long = []; let d = 0; l.pts.forEach((q, i) => { if (i) d += q.distanceTo(l.pts[i - 1]); l.long.push(d); });
   majParticules(); stylerL(l);
@@ -90,8 +77,7 @@ let PART = null, PDATA = [];
 function majParticules() {
   if (PART) { scene.remove(PART); PART.dispose(); }
   PDATA = []; for (const l of LIGNES) for (let i = 0, n = Math.max(1, Math.round(l.long.at(-1) / 18)); i < n; i++) PDATA.push({ l, s: i / n });
-  PART = new THREE.InstancedMesh(new THREE.SphereGeometry(.55, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1a0 }), Math.max(1, PDATA.length));
-  PART.count = PDATA.length; scene.add(PART);
+  PART = RES_M.particules(PDATA.length, 0xfff1a0); scene.add(PART);
 }
 const MD = new THREE.Matrix4();
 function animParticules(dt) {
@@ -102,7 +88,7 @@ function animParticules(dt) {
     p.s = ((p.s + dt * Math.sign(L.f) * (8 + Math.min(40, Math.abs(L.f) / 6)) / tot) % 1 + 1) % 1; const d = p.s * tot;
     let k = 1; while (k < L.long.length - 1 && L.long[k] < d) k++;
     const u = (d - L.long[k - 1]) / ((L.long[k] - L.long[k - 1]) || 1);
-    VA.lerpVectors(L.pts[k - 1], L.pts[k], u); VA.y -= 1.8 * 4 * u * (1 - u);
+    VA.lerpVectors(L.pts[k - 1], L.pts[k], u); VA.y = RES_M.flecheEn(L.pts[k - 1].y, L.pts[k].y, u);
     MD.makeTranslation(VA.x, VA.y, VA.z); PART.setMatrixAt(i, MD);
   });
   if (PART) PART.instanceMatrix.needsUpdate = true;
@@ -111,7 +97,6 @@ function animParticules(dt) {
 // ------------------------------------------------------------ dessin des conduites et de l'eau qui circule (vue Eau)
 const EAU_G = new THREE.Group(); EAU_G.visible = false; scene.add(EAU_G);
 const CHAL_G = new THREE.Group(); scene.add(CHAL_G);  // le réseau de chaleur reste visible dans toutes les vues
-const MCONT_T = new THREE.MeshBasicMaterial({ color: 0x0b1410, side: THREE.BackSide }), MJONC = new THREE.MeshToonMaterial({ color: 0xe4e8ea, gradientMap: degrade });
 const posNoeud = (t, f) => new THREE.Vector3(t.x + DECAL[f][0], Math.max(t.top, -.6) + 1.1, t.z + DECAL[f][1]);
 let FLUX_EAU = [], PART_EAU = null;
 function dessinerEau() {
@@ -119,10 +104,10 @@ function dessinerEau() {
   const noeuds = new Map();
   for (const e of ARETES.values()) {
     for (const t of [e.a, e.b]) { const k = e.f + '|' + t.k; (noeuds.get(k) || noeuds.set(k, { t, f: e.f, es: [] }).get(k)).es.push(e); }
-    const [col, ray] = TUYAU[e.type], A = posNoeud(e.a, e.f), B = posNoeud(e.b, e.f), seg = new THREE.LineCurve3(A, B);
-    e.mat = new THREE.MeshToonMaterial({ color: col, gradientMap: degrade });
-    const c = new THREE.Mesh(new THREE.TubeGeometry(seg, 1, ray, 10), e.mat); c.userData.propre = true;
-    (e.f === 'c' ? CHAL_G : EAU_G).add(c, new THREE.Mesh(new THREE.TubeGeometry(seg, 1, ray + .3, 10), MCONT_T));
+    const [col, ray] = TUYAU[e.type], A = posNoeud(e.a, e.f), B = posNoeud(e.b, e.f);
+    e.mat = RES_M.matTuyau(col);
+    const c = RES_M.tuyau(A, B, ray, e.mat); c.userData.propre = true;
+    (e.f === 'c' ? CHAL_G : EAU_G).add(c);
     const h = new THREE.Vector3(0, ray * .8, 0);
     if (e.f !== 'c') FLUX_EAU.push({ e, a: A.clone().add(h), b: B.clone().add(h), col: new THREE.Color(col).lerp(new THREE.Color(0xffffff), .65), v: e.type === 'secondaire' ? 7 : 11, taille: ray * .75 });
   }
@@ -131,18 +116,16 @@ function dessinerEau() {
     if (es.length === 2) {
       const [n1, n2] = es.map(e => (e.a === t ? e.b : e.a));
       if (n1.q + n2.q === 2 * t.q && n1.r + n2.r === 2 * t.r) continue;
-      const c = new THREE.Mesh(new THREE.SphereGeometry(ray, 12, 8), gros.mat), o = new THREE.Mesh(new THREE.SphereGeometry(ray + .3, 12, 8), MCONT_T);
-      c.position.copy(P); o.position.copy(P); (f === 'c' ? CHAL_G : EAU_G).add(c, o); continue;
+      (f === 'c' ? CHAL_G : EAU_G).add(RES_M.coude(P, ray, gros.mat)); continue;
     }
-    const j = new THREE.Mesh(new THREE.CylinderGeometry(ray * 1.6, ray * 1.6, ray * 2.4, 12), MJONC), o = new THREE.Mesh(new THREE.CylinderGeometry(ray * 1.6 + .3, ray * 1.6 + .3, ray * 2.4 + .6, 12), MCONT_T);
-    j.position.copy(P); o.position.copy(P); (f === 'c' ? CHAL_G : EAU_G).add(j, o);
+    (f === 'c' ? CHAL_G : EAU_G).add(RES_M.regard(P, ray));
   }
   // courant de la rivière
   const pts = []; for (const t of RIV) if (t.rivPts) for (const [x, z] of t.rivPts) pts.push(new THREE.Vector3(x, t.top + .4, z));
   for (let i = 1; i < pts.length; i++) if (i % 2 === 0) FLUX_EAU.push({ riv: true, a: pts[i - 1], b: pts[i], col: new THREE.Color(0xe8fbff), v: 6, taille: .55 });
   if (PART_EAU) { scene.remove(PART_EAU); PART_EAU.dispose(); }
   const n = FLUX_EAU.reduce((s, f) => s + (f.riv ? 1 : 2), 0);
-  PART_EAU = new THREE.InstancedMesh(new THREE.SphereGeometry(.55, 8, 6), new THREE.MeshBasicMaterial(), Math.max(1, n)); PART_EAU.count = n; PART_EAU.frustumCulled = false;
+  PART_EAU = RES_M.particules(n);
   let i = 0; for (const f of FLUX_EAU) for (let k = 0, nb = f.riv ? 1 : 2; k < nb; k++) { f.s = f.s || []; f.s.push(k / nb); PART_EAU.setColorAt(i++, f.col); }
   PART_EAU.visible = vue === 'eau'; scene.add(PART_EAU);
   majVetuste();

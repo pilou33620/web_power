@@ -72,9 +72,10 @@ function vehicules(ronde) {  // répartit routes et rondes de quartier entre les
   PHARES.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array((VEHIC.length + ronde.length) * 3), 3));
   return m;
 }
-// instances : un maillage par sorte d'objet
+// instances : un maillage par sorte d'objet, aux matériaux du moteur (teinte par instance ; MAT : couleurs par sommet en plus)
+const MAT_INST = TOON.toon(0xffffff);
 function instances(geo, n, couleurs) {
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ gradientMap: degrade }), Math.max(1, n)); m.count = n; m.frustumCulled = false; m.castShadow = true;
+  const m = new THREE.InstancedMesh(geo, MAT_INST, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.castShadow = true;
   for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(couleurs[i % couleurs.length]));
   scene.add(m); return m;
 }
@@ -104,7 +105,7 @@ function mixVeh(a, acces) {  // part de chaque véhicule selon l'époque (les de
 }
 const choixVeh = (a, h, acces) => { const m = Object.entries(mixVeh(a, acces)[0]); let c = 0; for (const [k, p] of m) if (h < (c += p)) return k; return m.at(-1)[0]; };
 function instancesC(geo, n, couleurs) {
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ gradientMap: degrade, vertexColors: true }), Math.max(1, n)); m.count = n; m.frustumCulled = false; m.castShadow = true;
+  const m = new THREE.InstancedMesh(geo, MAT, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.castShadow = true;
   for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(couleurs[i % couleurs.length]));
   scene.add(m); return m;
 }

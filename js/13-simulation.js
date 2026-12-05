@@ -120,6 +120,7 @@ function nouvelAn(m) {
   const nouveaux = [...Object.entries(TYPES).filter(([, t]) => t.an === nv && !t.cache).map(([, t]) => t.nom), ...Object.values(KV).filter(k => k.an === nv).map(k => `lignes ${k.nom}`)];
   if (nouveaux.length) log(`Nouveau en ${nv} : ${nouveaux.join(', ')}.`, 'bon');
   for (const [, t] of Object.entries(TYPES)) if (t.fin === an) log(`${t.nom} : on n’en construit plus à partir de ${nv}.`, 'alerte');
+  if (MODERNES.periodeQuartiers(nv) !== MODERNES.periodeQuartiers(nv - 1)) redessinerQuartiers();
   majBarre(); trierOrdre(); if (nv === 1930 || ERES.some(e => e.an === nv)) routesSale = true;  // goudron en 1930, véhicules de chaque époque
   const er = ERES.find(x => x.an === nv);
   if (er) { S.ere = ERES.indexOf(er); log(`Nouvelle époque : ${er.nom}. ${er.txt}`, 'bon'); }
