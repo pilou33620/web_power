@@ -16,6 +16,10 @@ import { Vegetation } from '../engine/Vegetation.js';
 import { Horizon } from '../engine/Horizon.js';
 import { Rivers } from '../engine/Rivers.js';
 import { LightPools } from '../engine/Lights.js';
+import { Buildings } from '../engine/Buildings.js';
+import { Vehicles } from '../engine/Vehicles.js';
+import { Liaisons } from '../engine/Liaisons.js';
+import { QuartiersVie } from '../engine/QuartiersVie.js';
 
 export { THREE };
 export const SQ3 = Math.sqrt(3);
@@ -86,14 +90,18 @@ e.vegetation = new Vegetation(e); e.vegetation.scale = 0.62; // (à l'échelle d
 e.particles = e.add(new Particles(e));
 e.clouds = e.add(new Clouds(e));
 e.fow = e.add(new FogOfWar(e)); e.fow.setOn(false);
-e.ambient = e.add(new Ambient(e));
+e.ambient = e.add(new Ambient(e)); e.ambient.echelleFaune = 0.45; // (les bêtes des forêts à l'échelle des quartiers)
 e.horizon = new Horizon(e);
 e.rivers = new Rivers(e);
 e.lights = e.add(new LightPools(e));
+// les quartiers des jeux (quartiers_moteur.js) : bâtis par le moteur, avec leur vie, leurs rues raccordées et le trafic d'époque
+e.buildings = e.add(new Buildings(e));
+e.vehicles = e.add(new Vehicles(e, e.buildings.bodyMat, e.buildings.winMat));
+e.liaisons = e.add(new Liaisons(e));
+e.quartiersVie = e.add(new QuartiersVie(e));
 e.terrain.waterUniforms.uSeaIce.value = 0.15; // l'hiver, seuls les lacs prennent vraiment la glace
 e.weather.windBase = 0.3;
 e.ambiance.hour = 12;
-e.autoQuality = false; // le niveau est celui du jeu (reglerQualite)
 
 export const renderer = e.renderer;
 export const camera = e.camera;
