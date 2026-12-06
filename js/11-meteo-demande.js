@@ -52,7 +52,7 @@ const prixVoisin = m => (60 + ((CARTE && CARTE.prixVol) || 1) * (22 * Math.cos(2
 const capImport = () => !busFront() || !COMP.has(busFront()) ? 0 : BR.filter(b => b.type === 'L' && actifB(b) && (b.ba === busFront() || b.bb === busFront())).reduce((a, b) => a + b.cap, 0) + (rd('hvdc') ? 600 : 0);
 function capDispo(u) {
   const ty = TYPES[u.type]; let c = u.cap;
-  const thermique = ['usine', 'charbon', 'charbonG', 'fioul', 'gaz', 'nucleaire', 'smr', 'biomasse'].includes(u.type);
+  const thermique = ['charbonG', 'gaz', 'nucleaire', 'smr', 'biomasse'].includes(u.type);
   if (S.evt.canicule > S.min && thermique) c *= .72;
   if (S.evt.secheresse > S.min && thermique && bordEau(u.t) && S.eau.prioRiv !== 'centrales') c *= .7;  // sécheresse : moins d'eau pour refroidir, sauf si la rivière leur est réservée
   if (u.type === 'barrage') c = u.soc > .02 ? c : Math.min(c, 85 * meteo(S.min).debit);

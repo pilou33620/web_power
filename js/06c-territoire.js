@@ -6,7 +6,7 @@
 // ------------------------------------------------------------ réseau de chaleur : MW thermiques livrables par chaque source
 const CHALEUR = {
   incin: u => (u.q || 0) / 24 * 2, metha: u => (u.q || 0) / 24 * .5, biomasse: u => Math.max(0, u.p) * 1.2,
-  usine: u => Math.max(0, u.p) * .6, charbon: u => Math.max(0, u.p) * .6, charbonG: u => Math.max(0, u.p) * .6, fioul: u => Math.max(0, u.p) * .6,
+  charbonG: u => Math.max(0, u.p) * .6,
   gaz: u => Math.max(0, u.p) * .5, nucleaire: u => Math.max(0, u.p) * .3, smr: u => Math.max(0, u.p) * .5,
 };
 let CHAUD = [];  // réseaux de chaleur connexes, calculés avec ceux de l'eau
@@ -71,7 +71,7 @@ function elections(m) {
 const coutCrise = () => Math.max(.2e6 * kDec(), (S.anPrec?.ventes || 0) * .006);
 
 // ------------------------------------------------------------ vieillissement : chaque bâtiment s'use, tombe plus souvent en panne et gêne davantage
-const DUREES = { eolien: 25, solaire: 25, offshore: 25, batterie: 15, tac: 30, usine: 35 };
+const DUREES = { eolien: 25, solaire: 25, offshore: 25, batterie: 15, tac: 30 };
 const dureeU = u => DUREES[u.type] || (TYPES[u.type].r === 'dechets' ? 30 : 40);
 const ageU = u => Math.max(0, (S.min - (u.debut || 0)) / (365 * 1440));
 const usureU = u => clamp(ageU(u) / dureeU(u), 0, 1.5);

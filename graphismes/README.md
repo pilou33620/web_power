@@ -27,8 +27,6 @@ Les appels de web_engine ne changent pas ; ils rendent les modèles redessinés 
 - `rendu/quartiers.js` : `majQuartiers` (promeneurs, linge, jour de marché, réverbères et allumeur autour des bâtiments redessinés) ;
 - `rendu/marine.js`, `rendu/forts.js` : navires, chaloupes et forts du moteur, sur la logique de web_engine.
 - `rendu/modernes.js` : `BAT`, `QBAT`, `bFerme` (installations et quartiers modernes, quatre variantes qui tournent), supports de lignes ;
-  `QBAT[cle](L, ex, annee)` : avant 1946, les quartiers de brique et d'ardoise du moteur (moins denses avant 1920) et l'Hôtel-Dieu ;
-  `periodeQuartiers(annee)` dit quand les redessiner ;
 - `rendu/reseaux.js` : `cables(attaches, kv)`, `particules(n, couleur)`, `tuyau`, `coude`, `regard`, `matTuyau` — câbles des lignes,
   courant, conduites d'eau et de chaleur, aux matériaux du moteur (sans contours) ;
 - `rendu/toon.js` : `translucide(opacité, couleur?)` pour les fantômes de construction et les chantiers ;

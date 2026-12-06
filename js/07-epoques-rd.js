@@ -1,13 +1,7 @@
 "use strict";
 // ============================================================ époques de la campagne
 const ERES = [
-  { an: 1900, nom: 'Les pionniers', txt: 'L’électricité éclaire les rues et fait tourner les premiers ateliers. Petites usines au charbon et au fil de l’eau, réseau en 15 kV.' },
-  { an: 1920, nom: 'L’entre-deux-guerres', txt: 'Le 63 kV relie les vallées et les premiers grands barrages sortent de terre.' },
-  { an: 1935, nom: 'Le réseau régional', txt: 'Le 225 kV et les postes de transformation arrivent. L’interconnexion avec la région voisine ouvre en 1938.' },
-  { an: 1946, nom: 'La reconstruction', txt: 'Après la guerre, la demande s’envole : grandes centrales au charbon, fioul et barrages.' },
-  { an: 1960, nom: 'Les Trente Glorieuses', txt: 'La consommation double tous les dix ans. Le 400 kV et les turbines à combustion font leur apparition.' },
-  { an: 1974, nom: 'Le choc pétrolier', txt: 'Le prix du fioul quadruple. Le programme nucléaire est lancé.' },
-  { an: 1990, nom: 'Le marché', txt: 'Cycles combinés au gaz, échanges entre régions et premiers parcs éoliens.' },
+  { an: 2000, nom: 'La ville nouvelle', txt: 'Une capitale sort de terre, sans centrale, sans eau courante ni collecte des déchets. Cycles combinés au gaz, turbines, éolien et biomasse ; le marché ouvre les échanges entre régions.' },
   { an: 2005, nom: 'Le climat', txt: 'La taxe carbone arrive ; le solaire et l’éolien se développent.' },
   { an: 2020, nom: 'La transition', txt: 'Le charbon doit fermer avant 2032. Batteries et éolien en mer.' },
   { an: 2035, nom: 'Le futur', txt: 'Petits réacteurs, hydrogène, et peut-être la fusion.' },
@@ -21,16 +15,13 @@ const facteurDemande = (m = S.min) => elec(annee(m) + jourAn(m) / 365) * DIFF[S.
 // prix réel de l'électricité (euros constants) : cher au début du siècle, au plus bas vers 1975, en hausse avec la transition
 const TARIF_ERE = [[1900, 1.45], [1946, 1.1], [1960, .88], [1975, .78], [1990, .84], [2005, .95], [2020, 1]];
 const tarifEre = (a = annee(S.min)) => { for (let i = 1; i < TARIF_ERE.length; i++) if (a <= TARIF_ERE[i][0]) { const [a0, v0] = TARIF_ERE[i - 1], [a1, v1] = TARIF_ERE[i]; return v0 + (v1 - v0) * (a - a0) / (a1 - a0); } return 1; };
-function prixCombustible(type, a) {
-  if (type === 'fioul') return a < 1974 ? 20 : a < 1986 ? 85 : a < 2004 ? 45 : 75;
-  return TYPES[type].cout;
-}
+const prixCombustible = type => TYPES[type].cout;
 
 // ============================================================ R&D (5 branches, 5 niveaux)
 const BRANCHES = ['Production', 'Réseau et transport', 'Stockage et flexibilité', 'Gestion et smart grid', 'Eau et assainissement', 'Déchets'];
 const RD = [
   { id: 'locales', an: 1995, b: 0, niv: 1, nom: 'Filières locales', cout: 8, effet: 'Débloque la centrale biomasse' },
-  { id: 'desulfu', an: 1970, b: 0, niv: 1, nom: 'Dépoussiérage et désulfuration', cout: 6, effet: 'Équipement des centrales au charbon et au fioul contre les fumées (fiche de la centrale)' },
+  { id: 'desulfu', an: 1970, b: 0, niv: 1, nom: 'Dépoussiérage et désulfuration', cout: 6, effet: 'Équipement des centrales au charbon contre les fumées (fiche de la centrale)' },
   { id: 'lownox', an: 1990, b: 0, niv: 2, nom: 'Brûleurs bas NOx', cout: 6, effet: 'Équipement des centrales au gaz et des turbines contre les oxydes d’azote', pre: ['desulfu'] },
   { id: 'pales', an: 1990, b: 0, niv: 1, nom: 'Pales composites', cout: 6, effet: '+8 % de production éolienne' },
   { id: 'offshore', an: 2008, b: 0, niv: 2, nom: 'Éolien en mer posé', cout: 20, effet: 'Débloque l’éolien en mer (300 MW)', pre: ['pales'] },

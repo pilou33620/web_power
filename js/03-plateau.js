@@ -87,7 +87,7 @@ const FUMEES = [], ROTORS = [], ANIMS = [];
 const rotor = () => rotorM();
 function dessinerQuartier(t, anim) {
   semer(t); MODERNES.semer(t); const L = lot(), ex = { fum: [], pieces: [] }, ry = (hache(t.q, t.r, 2) * 6 | 0) * Math.PI / 3;
-  QBAT[t.quartier](L, ex, annee(S.min)); t.grpQ = fige(L); t.grpQ.position.set(t.x, t.top, t.z); t.grpQ.rotation.y = ry; pieces(t.grpQ, ex);
+  QBAT[t.quartier](L, ex); t.grpQ = fige(L); t.grpQ.position.set(t.x, t.top, t.z); t.grpQ.rotation.y = ry; pieces(t.grpQ, ex);
   for (const f of ex.fum) FUMEES.push({ p: new THREE.Vector3(f[0], f[1], f[2]).applyAxisAngle(AXEY, ry).add(t.grpQ.position), vap: f[3], tic: rnd() * 2, q: t });
   if (anim) pop(t.grpQ);
 }
@@ -95,10 +95,5 @@ function dessinerQuartier(t, anim) {
 function pieces(grp, ex, mat = MAT, anime = true) {
   for (const p of ex.pieces) { const P = lot(); p.dessin(P); p.o = fige(P, grp, mat); p.o.position.set(...p.pos); p.base = p.o.position[p.axe]; }
   if (anime && ex.pieces.length) MODERNES.animer({ groupe: grp, fumees: [], rotors: [], lumieres: null, courant: [], pieces: ex.pieces });
-}
-/** Les quartiers suivent l'époque (brique et ardoise avant 1946, moins denses avant 1920) : tous redessinés quand elle change. */
-function redessinerQuartiers() {
-  FUMEES.splice(0, FUMEES.length, ...FUMEES.filter(f => !f.q));
-  for (const v of VILLES) for (const t of v.tuiles) { jeter(t.grpQ); dessinerQuartier(t, false); }
 }
 function pop(grp) { grp.scale.y = .01; ANIMS.push({ grp, t0: performance.now() }); }

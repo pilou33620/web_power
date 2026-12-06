@@ -4,11 +4,8 @@ let toastT;
 function toast(t, genre = '') { if (BANC_ON) return; const el = $('#toast'); el.textContent = t; el.className = 'toast ' + genre; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3800); }
 function log(t, genre = '') { if (!t) return; S.journal.unshift({ m: S.min, t, genre }); S.journal.length = Math.min(S.journal.length, 80); }
 const ICONES = {
-  usine: '<rect x="4" y="15" width="18" height="13" rx="1.5" fill="#b7634a" stroke="#0f130e" stroke-width="2.5"/><path d="M4 15l6-4v4l6-4v4" fill="#b7634a" stroke="#0f130e" stroke-width="2.2" stroke-linejoin="round"/><rect x="23" y="5" width="5" height="23" fill="#8a3f2c" stroke="#0f130e" stroke-width="2.2"/><circle cx="27" cy="4" r="2.6" fill="#c9c6bc"/>',
   fil: '<path d="M2 26q4-3 8 0t8 0 8 0 8 0" stroke="#46a9dd" stroke-width="3" fill="none"/><rect x="8" y="10" width="16" height="12" rx="1.5" fill="#d8cbb0" stroke="#0f130e" stroke-width="2.5"/><path d="M6 11l10-6 10 6" fill="#7a5a44" stroke="#0f130e" stroke-width="2.2" stroke-linejoin="round"/>',
-  charbon: '<rect x="4" y="14" width="16" height="14" rx="1.5" fill="#b7634a" stroke="#0f130e" stroke-width="2.5"/><rect x="22" y="4" width="6" height="24" fill="#f6f2ea" stroke="#0f130e" stroke-width="2.2"/><path d="M22 10h6M22 18h6" stroke="#d9573b" stroke-width="3"/><path d="M6 28l4-6 4 6z" fill="#2f2c2a"/>',
   charbonG: '<path d="M3 29c2-6 2-10 0-16h10c-2 6-2 10 0 16z" fill="#e2ded4" stroke="#0f130e" stroke-width="2.2" stroke-linejoin="round"/><rect x="15" y="14" width="10" height="15" fill="#b7634a" stroke="#0f130e" stroke-width="2.2"/><rect x="26" y="3" width="5" height="26" fill="#f6f2ea" stroke="#0f130e" stroke-width="2"/><path d="M26 9h5M26 17h5" stroke="#d9573b" stroke-width="2.6"/>',
-  fioul: '<rect x="3" y="15" width="11" height="13" rx="5" fill="#e9e6dd" stroke="#0f130e" stroke-width="2.4"/><rect x="15" y="12" width="11" height="16" rx="1.5" fill="#d8d4c8" stroke="#0f130e" stroke-width="2.4"/><rect x="27" y="4" width="4" height="24" fill="#c9c4b6" stroke="#0f130e" stroke-width="2"/><path d="M6 21h5" stroke="#a07850" stroke-width="3"/>',
   solaire: '<rect x="5" y="12" width="24" height="14" rx="2" fill="#2d4f92" stroke="#0f130e" stroke-width="2.5"/><path d="M5 19h24M13 12v14M21 12v14" stroke="#9cc3ff" stroke-width="1.6"/><circle cx="27" cy="7" r="4" fill="#ffc94d" stroke="#0f130e" stroke-width="2"/>',
   eolien: '<path d="M17 15v16" stroke="#0f130e" stroke-width="4"/><path d="M17 15v16" stroke="#f6f6f1" stroke-width="2"/><path d="M17 14 16 3l3 0zM17 14l10 5-1 2.4zM17 14 7 19.6 8.4 22z" fill="#f6f6f1" stroke="#0f130e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="17" cy="14" r="2.2" fill="#ffc94d" stroke="#0f130e" stroke-width="1.5"/>',
   offshore: '<path d="M2 28q4-3 8 0t8 0 8 0 8 0" stroke="#46a9dd" stroke-width="3" fill="none"/><path d="M17 13v13" stroke="#0f130e" stroke-width="4"/><path d="M17 13v13" stroke="#f6f6f1" stroke-width="2"/><path d="M17 12 16 2l3 0zM17 12l9 5-1 2zM17 12l-9 5 1.4 2z" fill="#f6f6f1" stroke="#0f130e" stroke-width="1.6" stroke-linejoin="round"/>',
@@ -138,7 +135,7 @@ function acheterLigne(a, b, kv) {
   log(`Chantier de ligne ${KV[kv].nom} ${l.nom} lancé : ${p.length - 1} hexagones, ${nf(c / 1e6, 1)} M€, mise sous tension dans ${KV[kv].delai} mois.`);
   return l;
 }
-// les montants suivent la taille du réseau : quelques M€ en 1900, des milliards en 2050
+// les montants suivent la taille du réseau : des dizaines de M€ en 2000, des milliards en 2050
 const arrondiJoli = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
 const taillePret = () => arrondiJoli(Math.max(5, pointeEstimee() * .5));
 const detteMax = () => Math.max(60e6, pointeEstimee() * 5e6);

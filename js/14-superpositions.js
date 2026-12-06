@@ -52,7 +52,7 @@ const coulTaux = b => (b.fin ? '#8d8f96' : b.hs > S.min ? '#6b6f68' : b.taux > 1
 function couleurCables() { for (const l of LIGNES) if (l.cables && !l.fin) (l.cables.userData.m0 || l.cables.material).color.set(S.lentille === 'charge' && !mode ? coulTaux(l) : l.hs > S.min ? '#8a3a30' : '#2d2621'); }
 
 // ============================================================ fumées
-const CHARBON = new Set(['usine', 'charbon', 'charbonG']), NUCLEAIRE = new Set(['nucleaire', 'smr']);
+const CHARBON = new Set(['charbonG']), NUCLEAIRE = new Set(['nucleaire', 'smr']);
 // les bouffées du moteur (vie.js), qui dérivent avec le vent ; seuls les ouvrages en marche fument
 function animFumees(dt) {
   for (const f of FUMEES) {

@@ -11,7 +11,7 @@ function pas(m, silencieux = false) {
   // économie du pas (0,25 h)
   const kd = S.demServie > 0 ? clamp(1 - S.delestage / S.demServie, 0, 1) : 0, sv = c => D.villes.filter(x => x.v.servie).reduce((a, x) => a + x[c], 0) * kd;
   const e = S.charge * .25, eDist = .25 * (sv('res') + sv('ter') + sv('crit')), ventes = .25 * (sv('res') * S.tarif.res + (sv('ter') + sv('crit')) * S.tarif.ter + sv('ind') * S.tarif.ind) * (CARTE.tarifK || 1) * tarifEre(annee(m));
-  const comb = UNITES.reduce((a, u) => a + (actifU(u) && u.p > 0 ? u.p * .25 * (u.type === 'barrage' ? 2 : prixCombustible(u.type, annee(m)) * (S.evt.gaz > m && (u.type === 'gaz' || u.type === 'tac') ? 1.6 : 1) * (u.type === 'gaz' && rd('ccga') ? .9 : 1)) : 0), 0);
+  const comb = UNITES.reduce((a, u) => a + (actifU(u) && u.p > 0 ? u.p * .25 * (u.type === 'barrage' ? 2 : prixCombustible(u.type) * (S.evt.gaz > m && (u.type === 'gaz' || u.type === 'tac') ? 1.6 : 1) * (u.type === 'gaz' && rd('ccga') ? .9 : 1)) : 0), 0);
   const carbone = UNITES.reduce((a, u) => a + (actifU(u) ? Math.max(0, u.p) * .25 * co2U(u) / 1e3 : 0), 0) * prixCO2();
   const pv = prixVoisin(m), imp = Math.max(0, IMP.p) * .25 * pv, exp = Math.max(0, -IMP.p) * .25 * pv * (CARTE.exportK || .7) + (rd('h2') ? S.ecretement * .25 * 45 : 0);
   const opex = UNITES.reduce((a, u) => a + (u.fin ? 0 : u.cap * (TYPES[u.type].opex || 0) * 1e3), 0) / (365 * 96) + e * 12 + eDist * DISTRIB * tarifEre(annee(m)) + LIGNES.reduce((a, l) => a + l.len * ({ 15: 4e3, 63: 20e3, 225: 40e3, 400: 70e3 }[l.kv]), 0) / (365 * 96);
@@ -58,11 +58,11 @@ function minuit(m) {
   for (const v of VILLES) { if (v.hopCoupe) log(`L’hôpital de ${v.nom} a été privé d’électricité ${nf(v.hopCoupe)} minutes${S.crise ? ' (groupes électrogènes du plan de crise)' : ''}.`, 'mauvais'); v.hopCoupe = 0; }
   S.hopPen = hopPen;
   if (S.crise) { const c = coutCrise() / 365; S.argent -= c; S.jour.opex += c; S.an.opex += c; }
-  const d0 = date(m); if (d0.getUTCMonth() === 2 && d0.getUTCDate() === 1 && annee(m) >= (S.mandat?.fin ?? 1902)) elections(m);
+  const d0 = date(m); if (d0.getUTCMonth() === 2 && d0.getUTCDate() === 1 && annee(m) >= (S.mandat?.fin ?? AN0 + 2)) elections(m);
   // au début du siècle, un village sans courant fâche mais ne fait pas révoquer : la pénalité plafonne à 35 points avant 1935
   const cible = 80 - hopPen - Math.min(70 * Math.max(.5, exigence), S.an.coupure * .25 * exigence) - Math.max(0, S.tarif.res - 170) * .7 - Math.max(0, S.tarif.ter - 150) * .3 - Math.min(20, charbon * 3) - S.nimby + (S.an.bas / Math.max(1, S.an.e)) * 8 - eauPen - S.dec.pen;
   S.eauPen = eauPen;
-  S.sat = clamp(S.sat + (cible - S.sat) * .03, 0, 100); S.nimby *= .985;
+  if (m >= (S.grace || 0)) S.sat = clamp(S.sat + (cible - S.sat) * .03, 0, 100); S.nimby *= .985;
   // recherche
   if (S.rd.cours) { S.rd.avance += S.rd.budget / 365; const r = RDI[S.rd.cours]; if (S.rd.avance >= r.cout) { S.rd.acquis.push(r.id); S.rd.cours = null; S.rd.avance = 0; log(`R&D : « ${r.nom} » acquise. ${r.effet}.`, 'bon'); toast(`Recherche terminée : ${r.nom}.`, 'ok'); majBarre(); } }
   // pannes et aléas (une vieille centrale tombe plus souvent en panne)
@@ -116,11 +116,9 @@ function nouvelAn(m) {
   fonderPeutEtre(r);
   for (const p of S.prets) p.reste--; S.prets = S.prets.filter(p => p.reste > 0); S.dette = S.prets.reduce((s, p) => s + p.capital * p.reste / p.duree, 0);
   if (nv === 2032 && UNITES.some(estCharbon)) log('Loi de sortie du charbon : chaque année de fonctionnement coûte désormais 40 M€ d’amende.', 'alerte');
-  if (nv === TYPES.frontiere.an && FRONT_T && !FRONT_T.occ) { creerUnite(FRONT_T, 'frontiere', { immediat: true, nom: 'Interconnexion avec la région voisine' }); log('La région voisine ouvre une interconnexion : tirez une ligne 225 kV jusqu’à la frontière pour importer et exporter.', 'bon'); toast('Nouvelle interconnexion avec la région voisine.', 'info'); dessinerMini(); }
   const nouveaux = [...Object.entries(TYPES).filter(([, t]) => t.an === nv && !t.cache).map(([, t]) => t.nom), ...Object.values(KV).filter(k => k.an === nv).map(k => `lignes ${k.nom}`)];
   if (nouveaux.length) log(`Nouveau en ${nv} : ${nouveaux.join(', ')}.`, 'bon');
   for (const [, t] of Object.entries(TYPES)) if (t.fin === an) log(`${t.nom} : on n’en construit plus à partir de ${nv}.`, 'alerte');
-  if (MODERNES.periodeQuartiers(nv) !== MODERNES.periodeQuartiers(nv - 1)) redessinerQuartiers();
   majBarre(); trierOrdre(); if (nv === 1930 || ERES.some(e => e.an === nv)) routesSale = true;  // goudron en 1930, véhicules de chaque époque
   const er = ERES.find(x => x.an === nv);
   if (er) { S.ere = ERES.indexOf(er); log(`Nouvelle époque : ${er.nom}. ${er.txt}`, 'bon'); }
@@ -170,7 +168,7 @@ function fonderPeutEtre(r) {
   if (VILLES.length >= 5) return;
   const a = annee(S.min), base = a < 1920 ? .08 : a < 1946 ? .09 : a < 1975 ? .15 : a < 1990 ? .08 : .05;
   const bon = S.sat > 50 && (!r || r.coupure < 60);
-  if (!(VILLES.length === 1 && a >= 1915) && alea() > base * (bon ? 1 : .4)) return;
+  if (!(VILLES.length === 1 && a >= AN0 + 3) && alea() > base * (bon ? 1 : .4)) return;
   const loinDe = t => VILLES.every(v => v.tuiles.every(x => dist(x, t) >= 4)) && UNITES.every(u => dist(u.t, t) >= 2);
   const t = SITES.find(x => placeLibre(x) && loinDe(x)) || LISTE.filter(x => placeLibre(x) && loinDe(x) && Math.min(x.col, x.row, COLS - 1 - x.col, ROWS - 1 - x.row) >= 3).sort((x, y) => hache(x.q, x.r, 21) - hache(y.q, y.r, 21))[0];
   if (!t) return;

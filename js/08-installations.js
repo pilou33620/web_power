@@ -1,8 +1,9 @@
 "use strict";
 // ============================================================ état de la partie
 // argent en M€ ; k : demande ; croit : rythme de croissance des villes (plus de croissance = plus difficile)
-const DIFF = { facile: { nom: 'Facile', argent: 40, k: .95, croit: .8, evt: .5, sat: 80 }, normal: { nom: 'Normal', argent: 20, k: 1, croit: 1, evt: 1, sat: 72 }, difficile: { nom: 'Difficile', argent: 10, k: 1.08, croit: 1.25, evt: 1.6, sat: 64 } };
-const DEBUT = Date.UTC(1900, 0, 1, 0, 0) / 60000 + 8 * 60;
+const DIFF = { facile: { nom: 'Facile', argent: 400, k: .95, croit: .8, evt: .5, sat: 80 }, normal: { nom: 'Normal', argent: 250, k: 1, croit: 1, evt: 1, sat: 72 }, difficile: { nom: 'Difficile', argent: 150, k: 1.08, croit: 1.25, evt: 1.6, sat: 64 } };
+const AN0 = 2000;  // la campagne commence le 1er janvier 2000, dans une ville nouvelle sans aucune installation
+const DEBUT = Date.UTC(AN0, 0, 1, 0, 0) / 60000 + 8 * 60;
 const date = m => new Date((DEBUT + m) * 60000);
 const heure = m => { const d = date(m); return d.getUTCHours() + d.getUTCMinutes() / 60; };
 const annee = m => date(m).getUTCFullYear();
@@ -24,7 +25,7 @@ function etatInitial(diff) {
     argent: DIFF[diff].argent * 1e6, dette: 0, prets: [], sat: DIFF[diff].sat, tarif: { res: 168, ter: 142, ind: 96 }, effacement: false,
     ere: 0, evt: {}, hist: [], fhist: Array(200).fill(50), jour: nouveauCumul(), an: nouveauCumul(), anPrec: null, journal: [], rapports: [],
     pertes: 0, charge: 0, demServie: 0, demIlot: 0, delestage: 0, ecretement: 0, spot: 40, nimby: 0, pertesNiv: {},
-    rd: { acquis: [], cours: null, avance: 0, budget: 10 }, quartiers: [], fini: false,
+    rd: { acquis: [], cours: null, avance: 0, budget: 10 }, quartiers: [], fini: false, grace: 365 * 1440,  // la première année, les habitants attendent que leur ville s'équipe
     eau: { nappe: .85, profonde: 1, tarif: 3, restriction: false, pollu: [], taux: 1, conf: 1, epure: 0 }, dec: etatDec(),
   };
 }
@@ -90,7 +91,7 @@ function terminer(u) {
 function insererOrdre(u) { if (S.ordre.includes(u.id)) return; S.ordre.push(u.id); trierOrdre(); }
 function coutMarginal(u) {
   if (u === IMP) return prixVoisin(S.min);
-  const ty = TYPES[u.type]; let c = prixCombustible(u.type, annee(S.min)) * (S.evt.gaz > S.min && (u.type === 'gaz' || u.type === 'tac') ? 1.6 : 1) * (u.type === 'gaz' && rd('ccga') ? .9 : 1);
+  const ty = TYPES[u.type]; let c = prixCombustible(u.type) * (S.evt.gaz > S.min && (u.type === 'gaz' || u.type === 'tac') ? 1.6 : 1) * (u.type === 'gaz' && rd('ccga') ? .9 : 1);
   if (u.type === 'barrage') c = 4 + 150 * (1 - u.soc) ** 2;  // valeur de l'eau : plus le lac se vide, plus on la garde
   return c + co2U(u) * prixCO2() / 1000;
 }
@@ -123,7 +124,7 @@ function raison(t, type) {
 }
 // améliorations : chaque bâtiment a ses malus (fumées, odeurs, jus de décharge, boues…) ; une recherche débloque l'équipement qui les réduit
 const AMELIO = {
-  filtres: { nom: 'Dépoussiéreurs et désulfuration', pour: ['usine', 'charbon', 'charbonG', 'fioul'], rd: 'desulfu', cout: u => TYPES[u.type].capex * .15, malus: 'Fumées noires : riverains gênés, malus du charbon sur la satisfaction', effet: 'Plus de gêne des riverains ni de malus du charbon' },
+  filtres: { nom: 'Dépoussiéreurs et désulfuration', pour: ['charbonG'], rd: 'desulfu', cout: u => TYPES[u.type].capex * .15, malus: 'Fumées noires : riverains gênés, malus du charbon sur la satisfaction', effet: 'Plus de gêne des riverains ni de malus du charbon' },
   lownox: { nom: 'Brûleurs bas NOx', pour: ['gaz', 'tac'], rd: 'lownox', cout: u => TYPES[u.type].capex * .05, malus: 'Oxydes d’azote : riverains gênés', effet: 'Les riverains ne sont plus gênés' },
   desodo: { nom: 'Couverture et désodorisation', pour: ['step', 'lagunage'], rd: 'desodo', cout: u => (u.type === 'step' ? 3 : .5), malus: 'Odeurs : riverains gênés', effet: 'Plus d’odeurs pour les riverains' },
   sechage: { nom: 'Déshydratation des boues', pour: ['step', 'lagunage'], rd: 'boues', cout: u => (u.type === 'step' ? 2 : .3), malus: 'Boues d’épuration à éliminer (onglet Déchets)', effet: 'Boues divisées par trois' },

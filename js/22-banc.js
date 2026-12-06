@@ -3,9 +3,9 @@
 // Aucune IA : chaque stratégie applique des règles fixes une fois par mois de jeu, ce qui rend le banc reproductible.
 const STRATS = {
   passif: { nom: 'Passif', desc: 'Ne construit rien : la région manque vite d’électricité, la partie doit être perdue.' },
-  fossile: { nom: 'Fossile', desc: 'Charbon, puis fioul, puis gaz : suit la croissance au moindre coût, sans viser le bas carbone.', budget: .3, ferme: true, rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'biodechets', 'trisemi', 'denitr', 'membranes', 'maint', 'compteurs', 'locales', 'ccga', 'compens', 'scada', 'effac', 'tarifs', 'htls'], ferme2: ['gaz', 'charbonG', 'fioul', 'charbon', 'tac', 'usine'] },
-  vert: { nom: 'Bas carbone', desc: 'Hydraulique dès que possible, nucléaire à partir de 1974, puis renouvelables, stockage et petits réacteurs.', budget: 1, ferme: true, vert: true,
-    rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'lownox', 'biodechets', 'trisemi', 'metha', 'tournees', 'incitative', 'optique', 'cyber', 'denitr', 'telerel', 'membranes', 'bioMB', 'reut', 'osmose', 'reversible', 'compens', 'tarifs', 'effac', 'scada', 'pales', 'maint', 'locales', 'volants', 'htls', 'ccga', 'epr', 'compteurs', 'li', 'offshore', 'dlr', 'previ', 'bifacial', 'b4h', 'sodium', 'gridf', 'smr', 'v2g', 'h2', 'ia', 'hvdc', 'fusion'], ferme2: ['smr', 'nucleaire', 'barrage', 'fil', 'biomasse', 'charbonG', 'charbon', 'usine', 'tac'] },
+  fossile: { nom: 'Fossile', desc: 'Gaz et charbon : suit la croissance au moindre coût, sans viser le bas carbone.', budget: .3, ferme: true, rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'biodechets', 'trisemi', 'denitr', 'membranes', 'maint', 'compteurs', 'locales', 'ccga', 'compens', 'scada', 'effac', 'tarifs', 'htls'], ferme2: ['gaz', 'charbonG', 'tac'] },
+  vert: { nom: 'Bas carbone', desc: 'Hydraulique et nucléaire, puis renouvelables, stockage et petits réacteurs.', budget: 1, ferme: true, vert: true,
+    rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'lownox', 'biodechets', 'trisemi', 'metha', 'tournees', 'incitative', 'optique', 'cyber', 'denitr', 'telerel', 'membranes', 'bioMB', 'reut', 'osmose', 'reversible', 'compens', 'tarifs', 'effac', 'scada', 'pales', 'maint', 'locales', 'volants', 'htls', 'ccga', 'epr', 'compteurs', 'li', 'offshore', 'dlr', 'previ', 'bifacial', 'b4h', 'sodium', 'gridf', 'smr', 'v2g', 'h2', 'ia', 'hvdc', 'fusion'], ferme2: ['smr', 'nucleaire', 'barrage', 'fil', 'biomasse', 'gaz', 'tac'] },
 };
 let BANC_ON = false;
 const reserveBot = () => seuilFaillite() * .25;  // le robot garde une réserve avant de dépenser, sans attendre d'avoir le seuil de faillite en caisse
@@ -23,7 +23,7 @@ function capFerme(sansCharbon) {
 const energieBas = () => UNITES.reduce((a, u) => a + (u.dispo && CF[u.type] ? u.cap * CF[u.type] * (TYPES[u.type].f === 'eolien' ? u.t.vent / 6.5 : 1) : 0), 0) * 8760;
 const postesB = () => UNITES.filter(u => u.type === 'poste');
 const sousTension = t => COMP.has(t.k) || COMP.has(t.k + ':H') || COMP.has(t.k + ':B');
-function relierA(t, kv, cibles = null) {  // vers les postes, ou, avant 1935, directement entre usines et villes
+function relierA(t, kv, cibles = null) {  // vers les postes, ou en 63 kV directement entre centrales et villes
   const c = cibles || [...postesB().map(p => p.t), ...(kv <= 63 ? (t.ville ? UNITES.filter(u => TYPES[u.type].mw && !u.fin).map(u => u.t) : VILLES.map(v => v.centre)) : [])];
   for (const b of c.filter(b => b !== t).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 5)) { const l = acheterLigne(t, b, kv); if (typeof l !== 'string') return l; }
   return null;
@@ -120,9 +120,9 @@ function botEau() {
     }
     if (C && !C.pression && !enCours) { const s = acheterEau('chateau', v, 2); if (s) relierEau(s, v, 'potable'); }
     if (C && C.volMax && C.volMax < besoin * .15 && !enCours) { const s = acheterEau('chateau', v, 2); if (s) relierEau(s, v, 'potable'); }
-    // assainissement : lagunage pour les petites villes, station d'épuration dès 1950
+    // assainissement : lagunage pour les petits villages, station d'épuration pour les villes
     const E = v.egout, capE = E ? E.unites.reduce((s, u) => s + ehU(u), 0) : 0;
-    if (capE < v.hab * 1.1 && !UNITES.some(u => u.fin && TYPES[u.type].role === 'epuration')) {  // avant 1950, seuls les petits villages ont un lagunage
+    if (capE < v.hab * 1.1 && !UNITES.some(u => u.fin && TYPES[u.type].role === 'epuration')) {
       const ep = a >= 1950 && v.hab > 8000 ? acheterEau('step', v) : v.hab <= 8000 && !capE ? acheterEau('lagunage', v, 3) : null;
       if (ep) relierEau(ep, v, 'usee');
     }
@@ -168,9 +168,9 @@ function botMois(st, suivi) {
   const pe = pointeEstimee(2), besoin = pe * 1.1 + plusGros * .9 - capFerme(st.ferme && an >= 2026);
   const tropGros = ty => TYPES[ty].mw > Math.max(pe * .6, 15) && st.ferme2.some(x => x !== ty && dispoType(x) && (!TYPES[x].rd || rd(TYPES[x].rd)) && TYPES[x].mw <= Math.max(pe * .6, 15));  // pas de groupe démesuré
   if (besoin > 0) for (const ty of st.ferme2) { if (tropGros(ty)) continue; if (construireBot(ty)) break; }
-  if (st.vert && an >= 1974) {
+  if (st.vert) {
     const cible = clamp(.35 + (an - 2027) * .045, .3, .96), mesure = (S.rapports.at(-1)?.bas ?? 35) / 100, Edem = pointeEstimee(0) * .62 * 8760;
-    const nb = an < 1996 ? 0 : mesure < cible - .1 ? 2 : mesure < cible ? 1 : 0;  // on mesure la part bas carbone réelle de l'année passée
+    const nb = mesure < cible - .1 ? 2 : mesure < cible ? 1 : 0;  // on mesure la part bas carbone réelle de l'année passée
     // un réacteur à la fois tant que la part bas carbone reste sous 90 %, s'il ne dépasse pas la pointe et si la dette reste sous la moitié du plafond ;
     // il passe avant les renouvelables, qui sinon prennent toute la capacité d'emprunt et les sites au bord de l'eau
     const financable = ty => S.dette + Math.max(0, coutType(ty) * 1.15e6 - S.argent) <= detteMax() * .5;
@@ -205,7 +205,7 @@ let bancSel = { cartes: ['valmont'], diffs: ['normal'], strats: ['passif', 'foss
 function menuBanc() {
   const tog = (k, v, n) => `<button type="button" data-act="banc-sel" data-k="${k}" data-id="${v}" class="${bancSel[k].includes(v) ? 'actif' : ''}">${n}</button>`;
   const nb = bancSel.cartes.length * bancSel.diffs.length * bancSel.strats.length;
-  modale(`<h2 id="modale-titre">Banc d’équilibrage</h2><p>Le banc joue des campagnes complètes de 1900 à 2050 avec des stratégies programmées, sans affichage, puis compare les résultats. Comptez quelques minutes par partie.</p>
+  modale(`<h2 id="modale-titre">Banc d’équilibrage</h2><p>Le banc joue des campagnes complètes de 2000 à 2050 avec des stratégies programmées, sans affichage, puis compare les résultats. Comptez quelques minutes par partie.</p>
     <div class="section" style="margin-top:0">Cartes</div><div class="choix-l">${Object.entries(CARTES).map(([k, c]) => tog('cartes', k, c.nom)).join('')}${tog('cartes', 'aleatoire', 'Aléatoire')}</div>
     <div class="section" style="margin-top:0">Difficultés</div><div class="choix-l">${Object.entries(DIFF).map(([k, d]) => tog('diffs', k, d.nom)).join('')}</div>
     <div class="section" style="margin-top:0">Stratégies</div><div class="choix-l">${Object.entries(STRATS).map(([k, s]) => tog('strats', k, s.nom)).join('')}</div>

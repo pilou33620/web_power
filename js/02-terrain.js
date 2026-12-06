@@ -36,7 +36,7 @@ const libre = t => t && !t.brume && !estEau(t) && t.riviere === undefined && !t.
 const plat = t => t.t === 'prairie' || t.t === 'plaine';
 const proche = (liste, x, z) => liste.sort((a, b) => Math.hypot(a.col - x, a.row - z) - Math.hypot(b.col - x, b.row - z))[0];
 function fonderVille(nom, centre, types, couleur, rang) {
-  const v = { nom, centre, couleur, tuiles: [], rang, rayon: rang === 'village' ? 1 : 2, i: 0, servie: true, fondee: 1900, prochaine: 1905 };
+  const v = { nom, centre, couleur, tuiles: [], rang, rayon: rang === 'village' ? 1 : 2, i: 0, servie: true, fondee: AN0, prochaine: AN0 + 5 };
   v.tuiles.push(centre); Object.assign(centre, { ville: v, quartier: types[0], t: 'ville' });
   const autour = voisins(centre).filter(libre).sort((a, b) => voisins(b).filter(libre).length - voisins(a).filter(libre).length);
   types.slice(1).forEach((type, i) => { const t = autour[i]; if (t) { Object.assign(t, { ville: v, quartier: type, t: 'ville' }); v.tuiles.push(t); } });
@@ -70,7 +70,7 @@ function genererTerrain(def) {
   }
   RIV.forEach((r, i) => { r.riviere = i; if (!estEau(r)) r.t = r.t === 'plaine' ? 'plaine' : 'prairie'; });
   if (RIV.length >= 7) { RIV[1].t = RIV[2].t = 'lac'; RIV[1].riviere = RIV[2].riviere = undefined; BARRAGE_T = RIV[3]; }
-  // en 1900, une seule ville au bord de la rivière ; les emplacements des futures villes sont réservés (SITES)
+  // en 2000, une seule ville nouvelle au bord de la rivière ; les emplacements des futures villes sont réservés (SITES)
   const nbl = x => voisins(x).filter(libre).length;
   const k = RIV.length >= 5 ? RIV[Math.floor(RIV.length * .55)] : null;
   const cand = LISTE.filter(x => libre(x) && plat(x) && Math.min(x.col, x.row, COLS - 1 - x.col, ROWS - 1 - x.row) >= 4);
@@ -104,7 +104,7 @@ function genererTerrain(def) {
   }
 }
 // les riverains n'aiment pas ces voisins, sauf s'ils ont été équipés contre leur malus
-const genant = u => u.type === 'nucleaire' || ((estCharbon(u) || u.type === 'fioul') && !amel(u, 'filtres')) || (['gaz', 'tac'].includes(u.type) && !amel(u, 'lownox'))
+const genant = u => u.type === 'nucleaire' || (estCharbon(u) && !amel(u, 'filtres')) || (['gaz', 'tac'].includes(u.type) && !amel(u, 'lownox'))
   || (['step', 'lagunage'].includes(u.type) && !amel(u, 'desodo')) || (u.type === 'incin' && !amel(u, 'fumees')) || (u.type === 'decharge' && !amel(u, 'biogaz'));
 function majAcceptation() {
   for (const t of LISTE) {

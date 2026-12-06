@@ -59,7 +59,7 @@ function majGreves() {
 }
 // ------------------------------------------------------------ crises (bibliothèque, crises.js et chantiers.js)
 // les barrages déversent selon la production, le lac plein et la rivière ; une installation qui tombe en panne crache un panache noir deux jours
-const ACCIDENTS = new Set(['usine', 'charbon', 'charbonG', 'fioul', 'gaz', 'tac', 'biomasse', 'incin', 'dangereux', 'tri', 'metha']);
+const ACCIDENTS = new Set(['charbonG', 'gaz', 'tac', 'biomasse', 'incin', 'dangereux', 'tri', 'metha']);
 const debutPanne = new WeakMap();  // unité → minute du début de sa panne (hors de l'unité, qui est sauvegardée)
 const local = (g, x, y, z) => g.localToWorld(new THREE.Vector3(x, y, z));
 function majCrises() {
