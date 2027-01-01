@@ -215,7 +215,7 @@ html[data-format="portrait"] .nav { grid-row: 3; }
 html[data-format="portrait"] .carte-eq { display: none; }
 html[data-format="portrait"] .lentilles { top: auto; bottom: 140px; flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 24px); }
 html[data-format="portrait"] .aide { bottom: auto; top: 68px; }
-@media (max-width: 1100px) { .vues button span { display: none; } .vues button { padding: 0 9px; } .pill .lib { display: none; } .pills { flex: none; } }
+@media (max-width: 1100px) { .vues button span { display: none; } .vues button { padding: 0 9px; } .pill .lib { display: none; } .pills { flex: none; } .carte-eq { top: 72px; } }
 #p-dec .pt { border-radius: 2px 2px 4px 4px; } #p-eau .pt { border-radius: 0 50% 50% 50%; transform: rotate(45deg); }  /* une benne carrée et une goutte : on les distingue sans libellé */
 @media (max-width: 640px) {
   .pill.cache { display: none; } .titre-date { font-size: 15px; } .argent { font-size: 17px; } .etiquette { font-size: 9px; letter-spacing: 1px; }
