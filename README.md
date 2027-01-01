@@ -224,7 +224,7 @@ Le découpage reprend celui de web_cao : une page, un dossier `css/` et des scri
 | `js/23-ambiance.js` | tracé des routes, trafic, train, bateaux |
 | `js/24-ciel.js` | l'heure, la météo, la saison, les coupures et la pollution du jeu données au moteur |
 | `js/25-boucle.js` | démarrage ; l'image du jeu, appelée par la boucle du moteur |
-| `js/26-maquette.js` | `index.html#maquette` : la carte de la Gironde à regarder, sans le jeu |
+| `js/26-maquette.js` | `index.html#maquette` (bouton « Voir la maquette de la carte » du menu, carte Gironde) : la carte à regarder, sans le jeu |
 
 Les scripts sont des scripts classiques chargés dans l'ordre de leur numéro : ils partagent leurs déclarations, donc un fichier peut utiliser ce que les précédents ont défini. Seul le moteur (`js/01-moteur.js` et `graphismes/`) est en modules ES : le jeu se joue donc par un serveur (`demarrer_WEB_POWER`), pas en ouvrant `index.html` directement.
 

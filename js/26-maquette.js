@@ -20,7 +20,8 @@ if (MAQUETTE) {
   el.innerHTML = `<div aria-live="polite"><h1 id="mq-nom"></h1><p id="mq-txt"></p></div>
     <select id="mq-lieu" aria-label="Aller à un lieu"><option value="">Aller à…</option>${groupes.map(([n, L]) => `<optgroup label="${n}">${L.filter(l => l[1]).sort(parNom).map(l => `<option value="${LIEUX_MQ.push(l[1]) - 1}">${l[0]}</option>`).join('')}</optgroup>`).join('')}</select>
     <div class="mq-l" role="group" aria-label="Réseau montré">${[['carte', 'Carte'], ...Object.entries(R_)].map(([k, n]) => `<button type="button" data-act="vue" data-id="${k}" class="${k === 'carte' ? 'actif' : ''}">${n}</button>`).join('')}</div>
-    <div class="mq-l"><button type="button" id="mq-tout">Vue d’ensemble</button><button type="button" id="mq-nuit" aria-pressed="false">Nuit</button><button type="button" id="mq-noms" class="actif" aria-pressed="true">Noms</button></div>`;
+    <div class="mq-l"><button type="button" id="mq-tout">Vue d’ensemble</button><button type="button" id="mq-nuit" aria-pressed="false">Nuit</button><button type="button" id="mq-noms" class="actif" aria-pressed="true">Noms</button></div>
+    ${location.hash === '#maquette' ? '<button type="button" data-act="maquette">Retour au jeu</button>' : ''}`;
   $('#zone').append(el);
   const bascule = (b, f) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.classList.toggle('actif', on); f(on); });
   $('#mq-lieu').addEventListener('change', e => { const t = LIEUX_MQ[e.target.value]; if (t) allerMaquette(t, t.ville ? 200 : 80); });

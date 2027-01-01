@@ -52,6 +52,7 @@ document.addEventListener('click', ev => {
   else if (act === 'guide-montrer') { GUIDE[S.tuto.i]?.bouton?.[1](); majGuide(); montrerCible(); }
   else if (act === 'guide-quitter') { S.tuto = null; majGuide(); toast('Tutoriel quitté : la partie continue.', 'info'); }
   else if (act === 'menu') menu();
+  else if (act === 'maquette') { sauver(); location.hash = MAQUETTE ? '' : 'maquette'; location.reload(); }  // aller et retour (la partie en cours reste enregistrée)
   else if (act === 'fermer-modale') { $('#modale').hidden = true; if (S.enJeu && S.pauseModale) { S.pause = false; S.pauseModale = false; } hud(); }
   else if (act === 'diff') { b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b)); diffChoisie = id; }
   else if (act === 'nouvelle') {
@@ -90,6 +91,7 @@ function menu() {
     <div class="section" style="margin-top:4px">Nouvelle partie · carte</div>
     <div class="choix-l cartes">${cartes.map(([k, c]) => `<button type="button" data-act="carte" data-id="${k}" class="${k === carteChoisie ? 'actif' : ''}">${c.nom}<small>${c.sous}</small></button>`).join('')}</div>
     ${carteChoisie === 'aleatoire' ? '<button type="button" class="btn secondaire petit" data-act="graine">Tirer une autre graine</button>' : ''}
+    ${CARTES[carteChoisie]?.reel ? '<button type="button" class="btn secondaire petit" data-act="maquette">Voir la maquette de la carte</button>' : ''}
     <div class="section" style="margin-top:4px">Difficulté</div>
     <div class="choix-l">${Object.entries(DIFF).map(([k, d]) => `<button type="button" data-act="diff" data-id="${k}" class="${k === diffChoisie ? 'actif' : ''}">${d.nom}<small>${nf(d.argent)} M€ · croissance ${d.croit < 1 ? 'lente' : d.croit > 1 ? 'rapide' : 'normale'}</small></button>`).join('')}</div>
     <button type="button" class="btn ${S.enJeu || sv ? 'secondaire' : ''}" data-act="nouvelle">Nouvelle campagne · 2000 → 2050</button>

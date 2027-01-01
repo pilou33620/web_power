@@ -21,6 +21,10 @@ const { chromium } = require('playwright'), assert = require('assert');
     const v = VILLES.find(v => v.nom === 'Arcachon'), r = { villes: VILLES.length, lieux: s.options.length, nom: $('#mq-nom').textContent, pres: Math.abs(cible.x - v.centre.x) < 1, jour: heure(S.min), enJeu: S.enJeu, partie: JSON.parse(avant).carte.id, intacte: localStorage.getItem(CLE) === avant };
     $('#mq-nuit').click(); r.nuit = heure(S.min); return r;
   });
+  // le bouton du menu y mène, et on en revient avec sa partie
+  const charge = sel => Promise.all([p.waitForNavigation(), p.evaluate(s => document.querySelector(s).click(), sel)]);
+  await charge('#maquette [data-act=maquette]'); await p.waitForFunction(() => window.GM); assert.ok(await p.evaluate(() => !MAQUETTE && !!document.querySelector('[data-act=continuer]')));
+  await p.evaluate(() => document.querySelector('[data-act=carte][data-id=gironde]').click()); await charge('#modale [data-act=maquette]'); await p.waitForSelector('html[data-maquette=prete]', { state: 'attached' });
   await b.close(); console.log(JSON.stringify(r)); assert.ok(m.lieux > 150); delete m.lieux; assert.deepEqual(m, { villes: 52, nom: 'Arcachon', pres: true, jour: 13, enJeu: false, partie: 'valmont', intacte: true, nuit: 23 });
   const bon = { sansCourant: [], sansEau: [], sansEgout: [], bacs: [], delestage: 0 };
   assert.equal(r.villes, 52); assert.equal(r.cases, 2852); assert.ok(r.hab > 8e5 && r.hab < 9e5); assert.deepEqual(r.etat, bon); assert.deepEqual(r.etatRelu, bon); assert.ok(r.relu); assert.ok(r.porte && !r.boucle);
