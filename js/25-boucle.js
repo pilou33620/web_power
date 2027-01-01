@@ -21,7 +21,7 @@ function tic(dt0) {
   majRiviere(); majLignes();
   if (image++ % 8 === 0) majMini();
   if ((rafraichi += dt) > .25) {
-    rafraichi = 0; hud(); couleurCables(); if (routesSale) { routesSale = false; dessinerRoutes(); }
+    rafraichi = 0; if (EAU_SALE) topoEau(); hud(); couleurCables(); if (routesSale) { routesSale = false; dessinerRoutes(); }
     if (S.onglet !== 'carte' && !document.querySelector('#contenu-panneau :hover') && !document.querySelector('#contenu-panneau :focus')) ouvrir(S.onglet, true);
   }
 }

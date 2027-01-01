@@ -293,7 +293,7 @@ function panneauDechets() {
     <div class="encart"><h3>Équipages et horaires</h3>
       <div class="barre-l"><span>Usure</span><div class="jauge"><i style="width:${D.usure * 100}%;background:${D.usure > .6 ? 'var(--rouge)' : D.usure > .35 ? 'var(--orange)' : 'var(--vert)'}"></i></div><span>${pc(D.usure)}</span></div>
       <p>Des tournées trop chargées et le travail de nuit fatiguent les équipages : plus ils sont usés, plus ils font grève. Ajoutez des camions${rd('ergonomie') ? '' : ' ou passez aux bennes ergonomiques (recherche)'}.</p>
-      ${a >= 1960 ? `<div class="ligne"><div class="txt"><div class="t1">Collecte de nuit</div><div class="t2">Plus de bruit le jour pour les habitants, mais camions 25 % plus chers et équipages plus vite usés</div></div><button type="button" class="btn petit ${D.nuit ? '' : 'secondaire'}" data-act="nuit-dec">${D.nuit ? 'De nuit' : 'De jour'}</button></div>` : ''}</div>
+      ${a >= 1960 ? `<div class="ligne"><div class="txt"><div class="t1">Collecte de nuit</div><div class="t2">Le bruit ne gêne plus les habitants, mais camions 25 % plus chers et équipages plus vite usés</div></div><button type="button" class="btn petit ${D.nuit ? '' : 'secondaire'}" data-act="nuit-dec">${D.nuit ? 'De nuit' : 'De jour'}</button></div>` : ''}</div>
     <div class="section">Collecte par flux</div>${modes}
     <p class="verrou">Plus de passages : bacs moins pleins, mais des camions moins remplis. Un seul passage d’ordures par semaine mécontente.</p>
     <div class="section">Flux de matière sur 30 jours</div>${sankeyDec()}
