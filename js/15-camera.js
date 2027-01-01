@@ -21,5 +21,6 @@ toile.addEventListener('pointermove', e => {
   toile.classList.toggle('glisse', !!e.buttons);
   if (e.pointerType === 'mouse' && !e.buttons) survoler(tuileSous(e.clientX, e.clientY), e.clientX, e.clientY);
 });
+toile.addEventListener('touchend', e => e.preventDefault());  // sinon le navigateur envoie un clic après coup au bouton apparu sous le doigt (fiche, panneau)
 toile.addEventListener('pointerup', () => toile.classList.remove('glisse'));
 toile.addEventListener('pointerleave', () => survoler(null));

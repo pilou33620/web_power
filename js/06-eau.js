@@ -102,6 +102,7 @@ function topoEau() {
   RESEAUX = comps('p'); EGOUTS = comps('a'); CHAUD = comps('c');
   // le réseau de chaleur sur la carte : les tranchées du moteur, de chaque source au quartier le plus proche des villes desservies
   if (!BANC_ON) E3.reseaux.set({ tuyaux: CHAUD.flatMap(C => C.unites.map(u => ({ de: num(u.t), vers: C.villes.map(v => num([...v.tuiles].sort((a, b) => dist(a, u.t) - dist(b, u.t))[0])), id: 'chaleur' }))) });
+  for (const C of RESEAUX) if (!C.unites.some(u => TYPES[u.type].role === 'captage' && !u.fin)) C.taux = 0;  // rien n'est servi tant que le premier captage est en chantier
   for (const e of ARETES.values()) e.res = null; for (const C of [...RESEAUX, ...EGOUTS]) for (const e of C.aretes) e.res = C;
   for (const v of VILLES) { v.res = RESEAUX.find(c => c.villes.includes(v)) || null; v.egout = EGOUTS.find(c => c.villes.includes(v)) || null; v.rivI = rivProche(v.centre); }
   for (const u of UNITES) if (estEauU(u)) { u.res = [...RESEAUX, ...EGOUTS].find(c => c.unites.includes(u)) || null; if (u.type === 'prise') u.rivI = Math.max(...voisins(u.t).filter(n => n.riviere !== undefined).map(n => n.riviere), 0); }

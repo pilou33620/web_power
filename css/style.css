@@ -50,22 +50,26 @@ main { position: relative; overflow: hidden; background: var(--fond); touch-acti
 .carte-c svg { width: 30px; height: 30px; }
 .carte-c b { font-size: 12px; font-weight: 800; line-height: 1.15; }
 .carte-c span { font-size: 10.5px; font-weight: 700; color: var(--doux); font-variant-numeric: tabular-nums; }
-.carte-c:hover:not(:disabled) { background: var(--fond3); }
+.carte-c:hover:not(:disabled, .actif) { background: var(--fond3); }
 .carte-c.actif { background: var(--or); color: var(--trait); box-shadow: 0 3px 0 var(--bord); } .carte-c.actif span { color: var(--trait); }
 .carte-c:disabled { opacity: .42; cursor: not-allowed; }
 .minicarte { right: 12px; bottom: 12px; padding: 5px; }
 .minicarte canvas { display: block; width: 200px; height: 133px; border-radius: 10px; cursor: pointer; }
-.aide { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: 116px; padding: 7px 12px; border-radius: 14px; background: var(--creme); color: var(--trait); border: 2.5px solid var(--bord); box-shadow: var(--ombre); font-weight: 800; font-size: 13px; width: max-content; max-width: min(560px, calc(100% - 24px)); text-align: center; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+.aide { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: 140px; padding: 7px 12px; border-radius: 14px; background: var(--creme); color: var(--trait); border: 2.5px solid var(--bord); box-shadow: var(--ombre); font-weight: 800; font-size: 13px; width: max-content; max-width: min(560px, calc(100% - 24px)); text-align: center; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
 .aide button { min-height: 32px; padding: 0 10px; border-radius: 9px; border: 2px solid var(--bord); background: #efe3c8; color: var(--trait); font-weight: 800; cursor: pointer; }
 .aide button.actif { background: var(--or); }
-.guide { left: 12px; bottom: 120px; width: min(320px, calc(100% - 24px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; background: var(--creme); color: var(--trait); }
+.guide { left: 12px; bottom: 140px; width: min(320px, calc(100% - 24px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; background: var(--creme); color: var(--trait); }
 .guide .g-etape { font-size: 10.5px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #6b5a3a; }
 .guide h3 { margin: 0; font-family: var(--titre); font-weight: 700; font-size: 17px; line-height: 1.15; }
 .guide p { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.35; }
-.guide .jauge { height: 6px; background: #e6d9bb; } .guide .jauge i { background: var(--vert); }
+.guide .jauge { flex: none; height: 6px; background: #e6d9bb; } .guide .jauge i { background: var(--vert); }
 .guide .fait { color: #23752f; font-weight: 800; font-size: 13px; }
 .guide .btns { margin-top: 2px; } .guide .btn.secondaire { background: #efe3c8; color: var(--trait); }
-html[data-format="portrait"] .guide { bottom: auto; top: 60px; }
+html[data-format="portrait"] .guide { bottom: auto; top: 68px; z-index: 8; }
+html[data-format="portrait"] #app:has(.guide:not([hidden])) #panneau { height: 42%; }  /* le panneau s'arrête sous la fiche du tutoriel */
+/* un outil en main : sa consigne se place à droite de la fiche du tutoriel ; sur téléphone, elle prend sa place */
+html[data-format="paysage"] .aide:has(~ .guide:not([hidden])) { left: 344px; right: 12px; transform: none; width: auto; max-width: none; }
+html[data-format="portrait"] .aide:not([hidden]) ~ .guide { display: none; }
 .bulle { position: fixed; z-index: 9; pointer-events: none; padding: 6px 10px; border-radius: 11px; background: var(--creme); color: var(--trait); border: 2px solid var(--bord); box-shadow: 0 3px 0 rgba(0,0,0,.3); font-size: 12px; font-weight: 800; max-width: 260px; }
 .bulle b { font-family: var(--titre); font-weight: 600; font-size: 14px; }
 .bulle .non { color: #b3261e; } .bulle .oui { color: #23752f; }
@@ -172,7 +176,7 @@ svg.schema text { font: 700 9px var(--corps); fill: var(--pale); }
 .choix-l button small { display: block; font-weight: 700; color: var(--gris); font-size: 11px; }
 .choix-l.cartes { grid-template-columns: 1fr 1fr; }
 .choix-l button.actif { background: var(--or); color: var(--trait); } .choix-l button.actif small { color: var(--trait); }
-.toast { position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 30; padding: 10px 16px; border-radius: 14px; background: var(--rouge); color: var(--trait); border: 2.5px solid var(--bord); font-weight: 800; box-shadow: var(--ombre); max-width: 90vw; text-align: center; }
+.toast { position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 30; padding: 10px 16px; border-radius: 14px; background: var(--rouge); color: var(--trait); border: 2.5px solid var(--bord); font-weight: 800; box-shadow: var(--ombre); width: max-content; max-width: 90vw; text-align: center; }
 .toast.ok { background: var(--vert); } .toast.info { background: var(--or); }
 /* trois vues : carte, électricité, eau */
 .vues { display: flex; gap: 3px; padding: 3px; border-radius: 13px; background: var(--fond2); border: 2px solid var(--bord); flex: none; }
@@ -205,12 +209,12 @@ html[data-format="paysage"] #panneau { display: flex; position: relative; left: 
 html[data-format="paysage"] #panneau .fermer { display: none; }
 html[data-format="paysage"] .nav { grid-row: 3; grid-column: 2; border-left: 3px solid var(--bord); padding-bottom: 0; }
 html[data-format="paysage"] .nav button { font-size: 9.5px; letter-spacing: -.2px; overflow: hidden; } html[data-format="paysage"] .nav button svg { width: 19px; height: 19px; }
-@media (max-width: 1250px) { .minicarte { display: none; } }
+@media (max-width: 1250px) { .minicarte, .pill .lib { display: none; } }
 html[data-format="portrait"] main { grid-row: 2; }
 html[data-format="portrait"] .nav { grid-row: 3; }
 html[data-format="portrait"] .carte-eq { display: none; }
-html[data-format="portrait"] .lentilles { top: auto; bottom: 108px; flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 24px); }
-html[data-format="portrait"] .aide { bottom: auto; top: 60px; }
+html[data-format="portrait"] .lentilles { top: auto; bottom: 140px; flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 24px); }
+html[data-format="portrait"] .aide { bottom: auto; top: 68px; }
 @media (max-width: 1100px) { .vues button span { display: none; } .vues button { padding: 0 9px; } .pill .lib { display: none; } .pills { flex: none; } }
 #p-dec .pt { border-radius: 2px 2px 4px 4px; } #p-eau .pt { border-radius: 0 50% 50% 50%; transform: rotate(45deg); }  /* une benne carrée et une goutte : on les distingue sans libellé */
 @media (max-width: 640px) {

@@ -69,11 +69,12 @@ function majBarreDec() {
     [...dispo, ...bientot].map(k => { const ty = TYPES[k], futur = ty.an > a, verrou = futur || (ty.rd && !rd(ty.rd));
     return `<button type="button" class="carte-c${mode === k ? ' actif' : ''}" data-act="mode" data-id="${k}" ${verrou ? 'disabled' : ''} title="${futur ? `Disponible en ${ty.an}` : verrou ? 'Recherche : ' + RDI[ty.rd].nom : ty.nom + ' · ' + ty.non}"><svg viewBox="0 0 34 34" aria-hidden="true">${ICONES[k]}</svg><b>${ty.court}</b><span>${futur ? `en ${ty.an}` : verrou ? 'R&D' : `${capTexte(ty) ? capTexte(ty) + ' · ' : ''}${prixM(coutType(k))} M€`}</span></button>`; }).join('') + carteChaleur();
 }
+const DEUX_FOIS = matchMedia('(pointer: coarse)').matches ? ' Touchez une case pour voir, encore une fois pour valider.' : '';
 function majAide() {
   const a = $('#aide'); a.hidden = !mode;
-  if (TRACES[mode]) { a.innerHTML = `<span>${mode === 'egout' ? 'Égout : reliez une ville à une épuration.' : mode === 'chaleur' ? 'Chaleur : reliez une centrale thermique, un incinérateur ou un méthaniseur à une ville.' : 'Conduite : reliez un captage, une usine ou un château d’eau à une ville.'} ${depart ? 'Cliquez sur l’arrivée.' : 'Cliquez sur le départ.'}</span><button type="button" data-act="mode" data-id="${mode}">Annuler</button>`; return; }
-  if (mode === 'ligne') a.innerHTML = `<span>${depart ? `Départ : ${nomCourt(depart)}. Cliquez sur l’arrivée.` : 'Cliquez sur l’ouvrage de départ.'}</span>${Object.entries(KV).map(([k, v]) => `<button type="button" data-act="kv" data-id="${k}" class="${+k === kvMode ? 'actif' : ''}" ${v.an > annee(S.min) ? 'disabled' : ''}>${v.nom} · ${nf(v.cap)} MW</button>`).join('')}<button type="button" data-act="mode" data-id="ligne">Annuler</button>`;
-  else if (mode) a.innerHTML = `<span>${TYPES[mode].nom} : posez-la sur un hexagone vert. Plus il est foncé, meilleur est le site.</span><button type="button" data-act="mode" data-id="${mode}">Annuler</button>`;
+  if (TRACES[mode]) { a.innerHTML = `<span>${mode === 'egout' ? 'Égout : reliez une ville à une épuration.' : mode === 'chaleur' ? 'Chaleur : reliez une centrale thermique, un incinérateur ou un méthaniseur à une ville.' : 'Conduite : reliez un captage, une usine ou un château d’eau à une ville.'} ${depart ? 'Cliquez sur l’arrivée.' : 'Cliquez sur le départ.'}${DEUX_FOIS}</span><button type="button" data-act="mode" data-id="${mode}">Annuler</button>`; return; }
+  if (mode === 'ligne') a.innerHTML = `<span>${depart ? `Départ : ${nomCourt(depart)}. Cliquez sur l’arrivée.` : 'Cliquez sur l’ouvrage de départ.'}${DEUX_FOIS}</span>${Object.entries(KV).map(([k, v]) => `<button type="button" data-act="kv" data-id="${k}" class="${+k === kvMode ? 'actif' : ''}" ${v.an > annee(S.min) ? 'disabled' : ''}>${v.nom} · ${nf(v.cap)} MW</button>`).join('')}<button type="button" data-act="mode" data-id="ligne">Annuler</button>`;
+  else if (mode) a.innerHTML = `<span>${TYPES[mode].nom} : à poser sur un hexagone vert. Plus il est foncé, meilleur est le site.${DEUX_FOIS}</span><button type="button" data-act="mode" data-id="${mode}">Annuler</button>`;
 }
 function choisirMode(m) {
   mode = m; depart = null; apercu = null; depR.visible = false; enleverFantome();
@@ -89,7 +90,7 @@ function survoler(t, cx, cy) {
   if (!t) { bul.hidden = true; enleverFantome(); return; }
   let h;
   if (t.brume) h = '<b>Terres inexplorées</b><br>Hors de la région concédée';
-  else if (mode && mode !== 'ligne') {
+  else if (TYPES[mode]) {
     const r = raison(t, mode);
     if (fantT !== t) { enleverFantome(); if (!r) { fant = apercuQ(mode, t); fantT = t; } }
     h = `<b>${nomTuile(t)}</b><br>${r ? `<span class="non">✕ ${r}</span>` : `<span class="oui">✓ ${TYPES[mode].nom}</span> · ${potTexte(t, TYPES[mode].pot)}${recours(t) ? `<br><span class="non">${textesRecours[recours(t)]}</span>` : ''}`}`;
