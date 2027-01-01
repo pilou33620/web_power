@@ -11,6 +11,7 @@ import { WEATHERS } from '../graphismes/engine/Weather.js';
 import { U } from '../graphismes/engine/shared.js';
 import { setSaison } from '../graphismes/engine/Epoques.js';
 import { pylone, poste } from '../graphismes/engine/Lignes.js';
+import { voie } from '../graphismes/engine/Buildings.js';
 import { installerModeles } from '../graphismes/modeles/index.js';
 
 const COLS = 30, ROWS = 21; // (la grille du jeu, 01-outils.js : la case i du moteur est LISTE[i])
@@ -44,6 +45,6 @@ e.add({ update() { const f = e.scene.fog; f.near *= 1.8; f.far *= 1.8; U.uHFog.v
 const MONDE = new THREE.Group(); MONDE.scale.setScalar(0.1); e.scene.add(MONDE);
 window.THREE = THREE;
 window.MOTEUR = {
-  e, canvas, MONDE, monde, pylone, poste, qualite, saison: (s) => setSaison(e, s),
+  e, canvas, MONDE, monde, pylone, poste, voie, qualite, saison: (s) => setSaison(e, s),
   reglerQualite(n) { if (!QUALITES[n]) return; qualite.niveau = n; e.setQuality(QUALITES[n]); e.setReglages({ dof: false }); try { localStorage.setItem(CLE_Q, n); } catch { /* stockage refusé : le choix vaut pour cette visite */ } },
 };

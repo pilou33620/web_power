@@ -30,7 +30,7 @@ function choisirVue(v) {
   document.querySelectorAll('[data-act=vue]').forEach(b => b.classList.toggle('actif', b.dataset.id === v));
   if (!LENT_VUE[v].some(([k]) => k === S.lentille)) S.lentille = 'relief';
   for (const u of UNITES) stylerU(u); for (const t of LISTE) if (t.ville || t.ferme) stylerQ(t);
-  EAU_G.visible = v === 'eau';
+  EAU_G.visible = v === 'eau'; CHAL_G.visible = v === 'elec' || v === 'dechets';
   majBarre(); majLentilles(); majLentille(); couleurCables(); majVetuste(); dessinerMini(); hud();
   const PANV = { elec: 'dispatch', eau: 'eau', dechets: 'dechets' };  // chaque vue réseau ouvre son panneau à la place de celui d'un autre réseau
   if (!portrait() && S.enJeu && PANV[v] && Object.values(PANV).includes(S.onglet)) ouvrir(PANV[v]);

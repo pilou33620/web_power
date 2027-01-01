@@ -144,21 +144,20 @@ function animParticules(dt) {
   if (PART) PART.instanceMatrix.needsUpdate = true;
 }
 
-// ------------------------------------------------------------ dessin des conduites et de l'eau qui circule (vue Eau)
+// ------------------------------------------------------------ dessin des conduites et de l'eau qui circule (vue Eau), et du réseau de chaleur (vues Électricité et Déchets ; sur la carte, des tranchées : topoEau)
 const EAU_G = new THREE.Group(); EAU_G.visible = false; scene.add(EAU_G);
+const CHAL_G = new THREE.Group(); CHAL_G.visible = false; scene.add(CHAL_G);
 const posNoeud = (t, f) => new THREE.Vector3(t.x + DECAL[f][0], Math.max(t.top, -.6) + 1.1, t.z + DECAL[f][1]);
 let FLUX_EAU = [], PART_EAU = null;
 function dessinerEau() {
-  for (const o of [...EAU_G.children]) jeter(o); FLUX_EAU = [];
-  const noeuds = new Map();
-  const chaud = [];
+  for (const o of [...EAU_G.children, ...CHAL_G.children]) jeter(o); FLUX_EAU = [];
+  const noeuds = new Map(), groupe = f => (f === 'c' ? CHAL_G : EAU_G);
   for (const e of ARETES.values()) {
-    if (e.f === 'c') { chaud.push({ de: num(e.a), vers: [num(e.b)], id: 'chaleur' }); continue; }  // le réseau de chaleur : les tranchées du moteur, visibles dans toutes les vues
     for (const t of [e.a, e.b]) { const k = e.f + '|' + t.k; (noeuds.get(k) || noeuds.set(k, { t, f: e.f, es: [] }).get(k)).es.push(e); }
     const [col, ray] = TUYAU[e.type], A = posNoeud(e.a, e.f), B = posNoeud(e.b, e.f);
     e.mat = matTuyau(col);
     const c = tuyau(A, B, ray, e.mat); c.userData.propre = true;
-    EAU_G.add(c);
+    groupe(e.f).add(c); if (e.f === 'c') continue;
     const h = new THREE.Vector3(0, ray * .8, 0);
     FLUX_EAU.push({ e, a: A.clone().add(h), b: B.clone().add(h), col: new THREE.Color(col).lerp(new THREE.Color(0xffffff), .65), v: e.type === 'secondaire' ? 7 : 11, taille: ray * .75 });
   }
@@ -167,11 +166,10 @@ function dessinerEau() {
     if (es.length === 2) {
       const [n1, n2] = es.map(e => (e.a === t ? e.b : e.a));
       if (n1.q + n2.q === 2 * t.q && n1.r + n2.r === 2 * t.r) continue;
-      EAU_G.add(coude(P, ray, gros.mat)); continue;
+      groupe(f).add(coude(P, ray, gros.mat)); continue;
     }
-    EAU_G.add(regard(P, ray));
+    groupe(f).add(regard(P, ray));
   }
-  if (!BANC_ON) E3.reseaux.set({ tuyaux: chaud });
   // courant de la rivière
   const pts = []; for (const t of RIV) if (t.rivPts) for (const [x, z] of t.rivPts) pts.push(new THREE.Vector3(x, Math.max(t.top, 0) + .5, z));
   for (let i = 1; i < pts.length; i++) if (i % 2 === 0) FLUX_EAU.push({ riv: true, a: pts[i - 1], b: pts[i], col: new THREE.Color(0xe8fbff), v: 6, taille: .55 });

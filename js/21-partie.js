@@ -11,7 +11,7 @@ function genererCarte(def) {
   jeter(FRONT); FRONT = null;
   genererTerrain(def); construirePlateau();
   for (const v of VILLES) { v.hab0 = v.hab; v.rang0 = v.rang; for (const t of v.tuiles) dessinerQuartier(t, false); }
-  dessinerFrontieres(); majAcceptation(); ARETES = new Map(); EAU_SALE = true; dessinerEau(); routesSale = true; dessinerMini();
+  dessinerFrontieres(); majAcceptation(); ARETES = new Map(); EAU_SALE = true; dessinerEau(); cleTrafic = cleRail = ''; routesSale = true; dessinerMini();
   selT = null; placeAnneau(selR, null); placeAnneau(survolR, null);
 }
 function installationsDepart() {  // 2000 : une ville nouvelle, sans aucune installation ; seule l'interconnexion de la région voisine attend à la frontière

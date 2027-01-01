@@ -43,7 +43,12 @@ function majPollution(w) {
   E3.pollution.set([...P.values()]); E3.pollution.vent(E3.weather.s.windDir, clamp(w.vent / 25, 0, 1));
 }
 const debutPanne = new WeakMap();  // unité → minute du début de sa panne (hors de l'unité, qui est sauvegardée)
-let meteoTic = 0, fumTic = 0, foudreTic = 2, lentTic = 0, moisVu = -1, cleEpid = '';
+let meteoTic = 0, fumTic = 0, foudreTic = 2, lentTic = 0, moisVu = -1, cleEpid = '', cortegeTic = 0;
+/** Les grévistes de la collecte défilent au centre de chaque ville et devant leurs dépôts ; animCiel relance le cortège (14 s) tant que la grève dure. */
+function cortege() {
+  cortegeTic = 15; const defile = (t, ou) => t && E3.ville.evenement('cortege', caseM(t), { ou });
+  for (const v of VILLES) defile(v.tuiles.find(t => t.quartier === 'centre'), 'centre'); for (const u of UNITES) if (u.type === 'garage' && !u.fin) defile(u.t, 'garage');
+}
 function animCiel(dt) {
   const w = meteo(S.min), d = date(S.min), mo = d.getUTCMonth(), vite = !S.pause && VITESSES[S.vit][0] >= 1440;  // au-delà d'un jour par seconde, le ciel reste à midi plutôt que de clignoter
   // les vues des réseaux, où l'on construit, restent en plein jour
@@ -52,7 +57,7 @@ function animCiel(dt) {
   if ((meteoTic -= dt) < 0) { meteoTic = vite ? 5 : 1; const g = genreMeteo(w, S.min); if (g !== W.current) W.set(g); MOTEUR.saison(SAISON_MOIS[mo]); }
   teinterPaysage(Math.min(1, dt * 6));  // les vues des réseaux assombrissent la carte
   if ((lentTic -= dt) < 0) {
-    lentTic = 1; majQuartiers(); majPollution(w);
+    lentTic = 1; majQuartiers(); majPollution(w); if (S.dec.greve > S.min && --cortegeTic < 0) cortege();
     if (!vite && mo !== moisVu) { moisVu = mo; const v = VILLES[Math.floor(Math.random() * VILLES.length)]; for (const x of mo === 11 || mo === 6 ? VILLES : [v]) { const c = x.tuiles.find(t => t.quartier === 'centre'); if (c) E3.ville.evenement(mo === 11 ? 'noel' : mo === 6 ? 'fete' : mo === 1 ? 'carnaval' : 'marche', caseM(c)); } }
     const ep = (S.eau.crises || []).filter(c => c.fin > S.min).map(c => c.v).join(); if (ep !== cleEpid) { cleEpid = ep; for (const v of VILLES) { const h = ep.includes(v.nom) && v.tuiles.find(t => t.quartier === 'hopital'); if (h) E3.ville.evenement('epidemie', caseM(h)); } }
   }

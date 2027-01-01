@@ -169,7 +169,7 @@ function cliquer(t, e) {
     const p = cheminEau(depart, t, f); if (!p) return toast('Aucun tracé possible entre ces deux hexagones.');
     const c = (p.length - 1) * COUT_TUYAU[f] * 1e6; if (c > S.argent + 200e6) return toast('Trésorerie insuffisante.');
     const ty = f === 'c' ? 'chaleur' : f === 'a' ? 'usee' : [depart, t].some(x => x.occ?.type === 'prise') && [depart, t].some(x => x.occ?.type === 'potab') ? 'brute' : 'potable';
-    S.argent -= c; S.an.capex += c; poserConduite(null, null, ty, p);
+    S.argent -= c; S.an.capex += c; poserConduite(null, null, ty, p); topoEau();
     const nomT = { a: ['Collecteur d’eaux usées', 'Égout'], c: ['Réseau de chaleur', 'Réseau de chaleur'], p: ['Conduite d’eau', 'Conduite'] }[f];
     log(`${nomT[0]} posé sur ${p.length - 1} hexagones (${nf(c / 1e6, 2)} M€).`); toast(`${nomT[1]} posé (${nf(c / 1e6, 2)} M€).`, 'ok');
     choisirMode(null); selectionner(t); return;

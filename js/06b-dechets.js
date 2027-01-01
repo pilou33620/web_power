@@ -198,8 +198,8 @@ function jourDechets(m) {
 }
 function evenementsDec(m) {
   const D = S.dec, a = annee(m), dif = DIFF[S.diff].evt;
-  if (D.greve && D.greve <= m) { D.greve = 0; log('Fin de la grève de la collecte : les tournées reprennent.', 'bon'); }
-  if (!D.greve && a >= 1920 && alea() < .0008 * dif * (.4 + 3 * D.usure)) { D.greve = m + (3 + Math.floor(alea() * 5)) * 1440; D.usure = Math.max(0, D.usure - .3); log(`Grève des équipages de collecte jusqu’au ${dateTxt(D.greve)} : les bacs vont déborder.`, 'mauvais'); toast('Grève de la collecte des déchets !'); }
+  if (D.greve && D.greve <= m) { D.greve = 0; routesSale = true; log('Fin de la grève de la collecte : les tournées reprennent.', 'bon'); }
+  if (!D.greve && a >= 1920 && alea() < .0008 * dif * (.4 + 3 * D.usure)) { D.greve = m + (3 + Math.floor(alea() * 5)) * 1440; D.usure = Math.max(0, D.usure - .3); log(`Grève des équipages de collecte jusqu’au ${dateTxt(D.greve)} : les bacs vont déborder.`, 'mauvais'); toast('Grève de la collecte des déchets !'); routesSale = true; if (!BANC_ON) cortege(); }
   const tri = UNITES.filter(u => u.type === 'tri' && !u.fin && !(u.panne > m));
   if (tri.length && alea() < .0006 * dif * (S.evt.canicule > m ? 5 : 1)) { const u = tri[Math.floor(alea() * tri.length)], c = 1e6 * kDec(a); u.panne = m + 30 * 1440; S.argent -= c; S.an.amendes += c; log(`Incendie au ${u.nom} : arrêt d’un mois, ${nf(c / 1e6, 1)} M€ de dégâts.`, 'mauvais'); toast(`Incendie au ${u.nom} !`); }
   if (a >= 1975 && alea() < .0008) { const k = alea() < .5 ? 'plastique' : 'papier'; D.prix[k] *= .35; log(`Effondrement du cours : ${MATIERES_D[k][0].toLowerCase()} à ${nf(D.prix[k] * kDec(a))} €/t. Stockez en attendant que le cours remonte (onglet Déchets).`, 'alerte'); }

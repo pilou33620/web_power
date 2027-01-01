@@ -120,7 +120,7 @@ On construit dans la vue de chaque réseau. Ces trois vues restent en plein jour
 - **Événements** : pannes, tempêtes, vagues de froid, canicules, sécheresses, crise du gaz.
 - **Ambiance** : fermes sur les plaines et les prairies, habitants, bateaux, oiseaux ; marchés et fêtes dans les centres-villes.
   - Routes entre chaque ville et ses deux voisines, une desserte vers chaque ouvrage et chaque ferme isolés. Elles se redessinent quand on construit ou démolit.
-  - Trafic : voitures, autobus et camions, plus nombreux à mesure que la région se peuple ; un train entre les deux premières villes.
+  - Trafic : voitures et camions, plus nombreux à mesure que la région se peuple ; des autobus sur les routes entre les villes et dans chaque ville ; un train entre les deux premières villes.
 - **Cartes** :
   - Vallée de Valmont ;
   - Côte d'Émeraude ;
@@ -136,12 +136,12 @@ On construit dans la vue de chaque réseau. Ces trois vues restent en plein jour
 La troisième filière se gère dans la vue **Déchets** (touche 4) et l'onglet Déchets.
 
 - **Production** : chaque ville remplit ses poubelles, plus de 500 kg par habitant et par an en 2005, un peu moins ensuite ; les déchets verts reviennent au printemps et à l'automne, les emballages en fin d'année, les encombrants après une tempête.
-- **Camions de collecte** : le premier levier. Camions-bennes (7 t par jour), puis bennes tasseuses (recherche). Trop peu de camions : les bacs débordent et les ordures finissent dans la rue. Trop : chaque camion coûte cher pour rien. L'onglet compare la flotte au besoin ; les camions se voient sur la carte, dans les quartiers et sur les routes des sites.
+- **Camions de collecte** : le premier levier. Camions-bennes (7 t par jour), puis bennes tasseuses (recherche). Trop peu de camions : les bacs débordent et les ordures finissent dans la rue. Trop : chaque camion coûte cher pour rien. L'onglet compare la flotte au besoin ; les camions se voient sur la carte (un pour trois de la flotte, dix-huit au plus) : ils vont du dépôt aux quartiers, puis aux sites.
 - **Collecte par flux** : passages par semaine pour les ordures, colonnes à verre, bac jaune des emballages (recherche), bac marron des biodéchets (recherche).
 - **Sites** : dépôt de camions, décharge (se remplit, loin des habitations et de la rivière), quai de transfert, usine d'incinération, méthaniseur (2005), compostage, déchèterie (encombrants et déchets verts), centre de tri. Décharges pleines : export d'urgence à prix d'or.
 - **Économie** : redevance par habitant, ventes des matières triées à des cours qui bougent (stocker quand un cours s'effondre), taxe sur l'enfouissement qui monte chaque année.
 - **Gêne** : dépôts sauvages, bacs qui débordent et riverains des sites pèsent sur la satisfaction. Lentilles Remplissage des bacs et Nuisances.
-- **Événements** : grève de la collecte, incendie de centre de tri, effondrement d'un cours, décharge sauvage.
+- **Événements** : grève de la collecte (les camions restent au dépôt, des cortèges défilent au centre des villes et aux dépôts), incendie de centre de tri, effondrement d'un cours, décharge sauvage.
 - **Recherche** : une branche « Déchets » de 13 technologies.
 - **Diagramme des flux** : d'où viennent les tonnes et où elles vont sur 30 jours ; l'installation saturée est cerclée de rouge. Chaque tonne produite est retrouvée (vérifié chaque jour).
 - **Dépôt et quai de transfert** : les camions partent d'un dépôt, collectent, puis vident au site de traitement ou à un quai de transfert plus proche. Plus le trajet est long, moins un camion collecte ; après un quai, de gros porteurs font le reste pour moins cher.
@@ -155,7 +155,7 @@ La troisième filière se gère dans la vue **Déchets** (touche 4) et l'onglet 
 Ce qui relie les trois réseaux et leurs habitants (`js/06c-territoire.js`) :
 
 - **Enquête publique** avant une décharge, un incinérateur, un centre de déchets dangereux, une centrale nucléaire ou un barrage : passer en force (délai normal, riverains fâchés, risque d'un recours en justice qui suspend le chantier 9 mois), concerter (chantier 40 % plus long, aucun recours) ou indemniser la commune (coût +15 %, aucun recours).
-- **Réseau de chaleur** (outil Chaleur, vues Électricité et Déchets) : un tuyau orange relie une centrale thermique, un incinérateur ou un méthaniseur à une ville. La chaleur se vend et remplace une partie du chauffage électrique l'hiver.
+- **Réseau de chaleur** (outil Chaleur, vues Électricité et Déchets) : un tuyau orange relie une centrale thermique, un incinérateur ou un méthaniseur à une ville ; dans la vue Carte, il est enterré : une tranchée et ses plaques. La chaleur se vend et remplace une partie du chauffage électrique l'hiver.
 - **Quartiers aux attentes différentes** : le centre-ville veut au moins 3 passages par semaine et pas de bruit ; la zone industrielle produit des déchets dangereux à traiter à part (centre de traitement), sinon les fûts stockés finissent par fuir dans la rivière ; l'hôpital ne supporte aucune coupure d'électricité.
 - **Fêtes et vacances** : fête nationale, vacances d'été (plus de monde sur la côte et l'île, moins ailleurs), fêtes de fin d'année. Plus de déchets et d'eau à ces dates ; renforts saisonniers (camions et bacs loués 30 jours).
 - **Élections municipales** tous les 6 ans à partir de 2002 : le maire est réélu si la satisfaction dépasse 50 %, et fixe une priorité pour le mandat (ville propre, électricité pour tous, eau moins chère, chauffage urbain, zéro décharge, sortie du charbon). Tenue : prime et habitants satisfaits ; manquée : habitants déçus.
