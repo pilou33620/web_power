@@ -1,6 +1,6 @@
 # Banc d'équilibrage GridMaster
 
-Mesure du 1er janvier 2027, commit `c4f25dc`, campagne 2000 → 2050 : 27 parties en 36 minutes, trois à la fois, dans Chromium. Les sept cartes en normal (la carte aléatoire, Terres de Montrevel, avec la graine 1001), plus Valmont en facile et en difficile.
+Mesure du 1er janvier 2027, commit `7ec4e97`, campagne 2000 → 2050 : 27 parties en 28 minutes, trois à la fois, dans Chromium. Les sept cartes en normal (la carte aléatoire, Terres de Montrevel, avec la graine 1001), plus Valmont en facile et en difficile.
 
 Ce qu'on attend de chaque stratégie :
 
@@ -424,7 +424,7 @@ Ouvrages : poste 4, forage 4, prise 2, potab 2, step 4, decharge 1, decheterie 1
 
 | Année | Bas carbone | gCO₂/kWh | Coupure | Résultat (M€) | Investi (M€) | Pointe (MW) | Satisf. | Eau servie | Eau conforme | Épurée | Crises | Pollutions | Déchets valorisés | Recyclés |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2000 | 0 % | 620 | 3843.7 | -72 | 740 | 187 | 69 % | 39 % | 81 % | 0 % | 1 | 0 | 10 % | 10 % |
+| 2000 | 0 % | 620 | 3843.7 | -72 | 740 | 187 | 71 % | 39 % | 81 % | 0 % | 1 | 0 | 10 % | 10 % |
 | 2001 | 0 % | 521 | 0 | -51 | 6 | 200 | 35 % | 80 % | 63 % | 0 % | 2 | 2 | 14 % | 14 % |
 | 2002 | 0 % | 375 | 0 | -10 | 12 | 207 | 57 % | 80 % | 85 % | 92 % | 0 | 0 | 49 % | 20 % |
 | 2003 | 0 % | 372 | 0 | 8 | 31 | 216 | 59 % | 95 % | 100 % | 100 % | 0 | 1 | 86 % | 22 % |
@@ -481,7 +481,7 @@ Ouvrages : poste 5, forage 3, prise 1, potab 1, step 2, decharge 1, decheterie 1
 
 | Année | Bas carbone | gCO₂/kWh | Coupure | Résultat (M€) | Investi (M€) | Pointe (MW) | Satisf. | Eau servie | Eau conforme | Épurée | Crises | Pollutions | Déchets valorisés | Recyclés |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2000 | 4 % | 594 | 3862.6 | -66 | 989 | 187 | 69 % | 39 % | 82 % | 0 % | 1 | 0 | 10 % | 10 % |
+| 2000 | 4 % | 594 | 3862.6 | -66 | 989 | 187 | 71 % | 39 % | 82 % | 0 % | 1 | 0 | 10 % | 10 % |
 | 2001 | 14 % | 536 | 0 | -63 | 10 | 204 | 51 % | 80 % | 76 % | 0 % | 1 | 0 | 14 % | 14 % |
 | 2002 | 14 % | 534 | 0 | -63 | 10 | 202 | 72 % | 84 % | 100 % | 92 % | 0 | 0 | 49 % | 21 % |
 | 2003 | 70 % | 181 | 0 | 34 | 27 | 217 | 57 % | 98 % | 100 % | 100 % | 1 | 1 | 86 % | 22 % |
