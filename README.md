@@ -158,6 +158,7 @@ Ce qui relie les trois réseaux et leurs habitants (`js/06c-territoire.js`) :
 - **Réseau de chaleur** (outil Chaleur, vues Électricité et Déchets) : un tuyau orange relie une centrale thermique, un incinérateur ou un méthaniseur à une ville ; dans la vue Carte, il est enterré : une tranchée et ses plaques. La chaleur se vend et remplace une partie du chauffage électrique l'hiver.
 - **Quartiers aux attentes différentes** : le centre-ville veut au moins 3 passages par semaine et pas de bruit ; la zone industrielle produit des déchets dangereux à traiter à part (centre de traitement), sinon les fûts stockés finissent par fuir dans la rivière ; l'hôpital ne supporte aucune coupure d'électricité.
 - **Fêtes et vacances** : fête nationale, vacances d'été (plus de monde sur la côte et l'île, moins ailleurs), fêtes de fin d'année. Plus de déchets et d'eau à ces dates ; renforts saisonniers (camions et bacs loués 30 jours).
+- **Coupures** : une panne fait chuter la satisfaction, puis s'oublie peu à peu (la moitié en trois semaines). Sous 15 % pendant quatre mois, la concession est retirée.
 - **Élections municipales** tous les 6 ans à partir de 2002 : le maire est réélu si la satisfaction dépasse 50 %, et fixe une priorité pour le mandat (ville propre, électricité pour tous, eau moins chère, chauffage urbain, zéro décharge, sortie du charbon). Tenue : prime et habitants satisfaits ; manquée : habitants déçus.
 - **Plan de crise** (onglet Région) : camions de réserve, groupes électrogènes, citernes, équipes d'astreinte. Coûte chaque année, mais grèves, tempêtes, pollutions, coupures d'hôpital et coupures en cascade comptent deux fois moins.
 - **Vieillissement** : chaque bâtiment a une durée de vie (25 à 40 ans). Usé, il tombe plus souvent en panne et gêne davantage ; on le rénove (40 % de son prix) ou on le démantèle (une décharge fermée reste 30 ans sous surveillance, un réacteur coûte 30 % de son prix à démanteler).
@@ -231,11 +232,11 @@ Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*
 
 Le banc joue des campagnes complètes de 2000 à 2050 avec trois stratégies programmées (aucune IA) :
 
-- **Passif** : ne construit rien.
-- **Fossile** : gaz et charbon, au moindre coût.
-- **Bas carbone** : hydraulique, puis nucléaire, renouvelables, stockage et petits réacteurs.
+- **Passif** : ne construit rien. Il doit être révoqué dès 2001.
+- **Fossile** : courant importé, turbines et gaz, au moindre coût. Il doit survivre jusqu'en 2050, souvent endetté, sans atteindre l'objectif bas carbone.
+- **Bas carbone** : barrages et éolien, puis solaire, biomasse, batteries et petits réacteurs. Il doit gagner.
 
-Il sert à vérifier l'équilibrage après une modification.
+Il sert à vérifier l'équilibrage après une modification. Ces robots ne sont pas des joueurs parfaits : ils montrent qu'un chemin raisonnable existe sur chaque carte.
 
 **Dans le jeu** : Menu → Banc d'équilibrage.
 
@@ -265,10 +266,11 @@ Options disponibles :
 | `diffs=` | `facile`, `normal`, `difficile` |
 | `strats=` | `passif`, `fossile`, `vert` |
 | `graine=` | graine de la carte aléatoire |
+| `fin=` | année d'arrêt (2050 par défaut) : `fin=2010` pour un essai court |
 | `sortie=` | préfixe des fichiers produits |
 
 Le programme écrit `banc-resultats.json` et `banc-rapport.md`. Les résultats de référence sont dans [`banc/rapport-reference.md`](banc/rapport-reference.md).
 
-Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes et la sauvegarde. `node tutoriel.js <adresse du jeu>` joue les 22 étapes du tutoriel guidé à la souris et vérifie que chacune se valide (5 minutes environ sans carte graphique).
+Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes, la sauvegarde et l'oubli des pannes. `node tutoriel.js <adresse du jeu>` joue les 22 étapes du tutoriel guidé à la souris et vérifie que chacune se valide (5 minutes environ sans carte graphique).
 
 `node fluidite.js <adresse du jeu>` vérifie que le jeu passe tout seul en qualité légère sur un appareil trop lent (moins de 25 images par seconde pendant 8 s), sauf si le joueur a choisi sa qualité.

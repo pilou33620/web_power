@@ -3,24 +3,26 @@
 // Aucune IA : chaque stratégie applique des règles fixes une fois par mois de jeu, ce qui rend le banc reproductible.
 const STRATS = {
   passif: { nom: 'Passif', desc: 'Ne construit rien : la région manque vite d’électricité, la partie doit être perdue.' },
-  fossile: { nom: 'Fossile', desc: 'Gaz et charbon : suit la croissance au moindre coût, sans viser le bas carbone.', budget: .3, ferme: true, rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'biodechets', 'trisemi', 'denitr', 'membranes', 'maint', 'compteurs', 'locales', 'ccga', 'compens', 'scada', 'effac', 'tarifs', 'htls'], ferme2: ['gaz', 'charbonG', 'tac'] },
-  vert: { nom: 'Bas carbone', desc: 'Hydraulique et nucléaire, puis renouvelables, stockage et petits réacteurs.', budget: 1, ferme: true, vert: true,
-    rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'lownox', 'biodechets', 'trisemi', 'metha', 'tournees', 'incitative', 'optique', 'cyber', 'denitr', 'telerel', 'membranes', 'bioMB', 'reut', 'osmose', 'reversible', 'compens', 'tarifs', 'effac', 'scada', 'pales', 'maint', 'locales', 'volants', 'htls', 'ccga', 'epr', 'compteurs', 'li', 'offshore', 'dlr', 'previ', 'bifacial', 'b4h', 'sodium', 'gridf', 'smr', 'v2g', 'h2', 'ia', 'hvdc', 'fusion'], ferme2: ['smr', 'nucleaire', 'barrage', 'fil', 'biomasse', 'gaz', 'tac'] },
+  fossile: { nom: 'Fossile', desc: 'Courant importé, turbines et gaz : suit la croissance au moindre coût, sans viser le bas carbone.', budget: .3, ferme: true, rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'biodechets', 'trisemi', 'denitr', 'membranes', 'maint', 'compteurs', 'locales', 'ccga', 'compens', 'scada', 'effac', 'tarifs', 'htls'], ferme2: ['gaz', 'charbonG', 'tac'] },
+  vert: { nom: 'Bas carbone', desc: 'Barrages et éolien, puis solaire, biomasse, batteries et petits réacteurs.', budget: .5, ferme: true, vert: true,
+    rd: ['fuites', 'cag', 'ozone', 'tasseuse', 'desulfu', 'lixiviats', 'desodo', 'selective', 'alerte', 'chaleur', 'boues', 'fumees', 'biogaz', 'ergonomie', 'lownox', 'biodechets', 'trisemi', 'metha', 'tournees', 'incitative', 'optique', 'denitr', 'membranes', 'pales', 'locales', 'ccga', 'offshore', 'epr', 'bifacial', 'smr', 'compteurs', 'cyber', 'telerel', 'bioMB', 'reut', 'osmose', 'reversible', 'compens', 'tarifs', 'effac', 'scada', 'maint', 'volants', 'htls', 'li', 'dlr', 'previ', 'b4h', 'sodium', 'gridf', 'v2g', 'h2', 'ia', 'hvdc', 'fusion'], ferme2: ['tac'] },
 };
 let BANC_ON = false;
 const reserveBot = () => seuilFaillite() * .25;  // le robot garde une réserve avant de dépenser, sans attendre d'avoir le seuil de faillite en caisse
-const CF = { fil: .55, solaire: .13, eolien: .27, offshore: .42, barrage: .45, biomasse: .7, nucleaire: .85, smr: .85, fusion: .85 };
+const CF = { fil: .55, solaire: .13, eolien: .27, offshore: .42, biomasse: .7, nucleaire: .85, smr: .85, fusion: .85 };
 function pointeEstimee(ans = 0) {
   const f = { res: 1.3, ter: .6, ind: 1, crit: 1 }; let p = 0;
   for (const v of VILLES) for (const t of v.tuiles) { const q = QUART[t.quartier]; p += q.mw * kNiv(t) * f[q.cat]; }
   return p * elec(annee(S.min) + ans) * DIFF[S.diff].k * ((CARTE && CARTE.demande) || 1);
 }
+const capPrevue = u => u.cap + (u.agr ? TYPES[u.type].mw : 0);  // un agrandissement en chantier compte déjà
+const lignesFront = () => LIGNES.filter(l => FRONT_T && (l.a === FRONT_T || l.b === FRONT_T));
 function capFerme(sansCharbon) {
   let c = 0;
-  for (const u of UNITES) { if (!u.dispo || (sansCharbon && estCharbon(u))) continue; c += u.cap * ({ fil: .35, solaire: 0, eolien: .05, offshore: .08, barrage: .6, batterie: FRONT_T ? .5 : .35 }[u.type] ?? (TYPES[u.type].mw ? .9 : 0)); }
-  return c + capImport() * .8;
+  for (const u of UNITES) { if (!u.dispo || (sansCharbon && estCharbon(u)) || (!FRONT_T && u.fin && u.type === 'barrage')) continue; c += capPrevue(u) * ({ fil: .35, solaire: 0, eolien: .05, offshore: .08, barrage: .6, batterie: FRONT_T ? .5 : .35 }[u.type] ?? (TYPES[u.type].mw ? .9 : 0)); }
+  return c + Math.min(lignesFront().reduce((a, l) => a + capLigne(l), 0) * .8, pointeEstimee(2) * .5);  // le robot ne dépend du voisin que pour la moitié de la pointe ; une ligne en chantier compte déjà
 }
-const energieBas = () => UNITES.reduce((a, u) => a + (u.dispo && CF[u.type] ? u.cap * CF[u.type] * (TYPES[u.type].f === 'eolien' ? u.t.vent / 6.5 : 1) : 0), 0) * 8760;
+const energieBas = () => UNITES.reduce((a, u) => a + (u.type === 'barrage' ? debitBarrage(u) * .95 : u.dispo && CF[u.type] ? capPrevue(u) * CF[u.type] * (TYPES[u.type].f === 'eolien' ? u.t.vent / 6.5 : 1) : 0), 0) * 8760;
 const postesB = () => UNITES.filter(u => u.type === 'poste');
 const sousTension = t => COMP.has(t.k) || COMP.has(t.k + ':H') || COMP.has(t.k + ':B');
 function relierA(t, kv, cibles = null) {  // vers les postes, ou en 63 kV directement entre centrales et villes
@@ -47,9 +49,10 @@ function posteBot() {  // un poste 225/63 kV près de la plus grande ville, reli
 function construireBot(type) {
   if (!dispoType(type) || (TYPES[type].rd && !rd(TYPES[type].rd))) return false;
   const kv = kvDispo(TYPES[type].reseau);
-  const t = siteBot(type);
-  if (!t) {  // plus de place : le banc agrandit une installation du même type
-    const u = UNITES.find(u => u.type === type && !raisonNiveau(u)); if (!u) return false;
+  const agr = type !== 'barrage' && UNITES.filter(u => u.type === type && !raisonNiveau(u)).sort((a, b) => b.t.vent - a.t.vent)[0];  // un plus grand barrage ne crée pas d'eau
+  const t = agr && TYPES[type].fatal ? null : siteBot(type);
+  if (!t) {  // un parc s'agrandit d'abord sur place (moins cher, déjà raccordé) ; les autres, quand il n'y a plus de site
+    const u = agr; if (!u) return false;
     const c = coutNiveau(u) * 1e6; if (S.argent < c && !financer(c - S.argent + taillePret() * 1e6)) return false;
     return !agrandir(u);
   }
@@ -63,7 +66,7 @@ function construireBot(type) {
 function reparerBot(suivi) {
   let n = 0;
   const kvV = kvDispo(63);
-  if (busFront() && !LIGNES.some(l => l.a === FRONT_T || l.b === FRONT_T) && S.argent > reserveBot() + 60e6) {  // l'interconnexion sert de secours, seulement si on en a les moyens
+  if (busFront() && lignesFront().length < 2 && S.argent > reserveBot() + 60e6) {  // l'interconnexion, doublée : une seule ligne couperait la ville à chaque tempête
     if (!postesB().length) posteBot();
     if (postesB().length) { relierA(FRONT_T, 225, postesB().map(p => p.t)); n++; }
   }
@@ -71,17 +74,17 @@ function reparerBot(suivi) {
   for (const v of VILLES) {
     if (n >= 3) break;
     const besoin = v.tuiles.reduce((a, t) => a + QUART[t.quartier].mw * kNiv(t) * { res: 1.3, ter: .6, ind: 1, crit: 1 }[QUART[t.quartier].cat], 0) * facteurDemande() * 1.5;
-    const ls = LIGNES.filter(l => (l.a === v.centre || l.b === v.centre) && !(l.hs > S.min)), caps = ls.map(capLigne);
+    const ls = LIGNES.filter(l => (l.a === v.centre || l.b === v.centre) && !(l.hs > S.min)), caps = ls.map(l => capLigne(l));
     if (!ls.length || caps.reduce((a, c) => a + c, 0) - Math.max(...caps) < besoin || !v.servie) {
       if (S.argent < 0) financer(taillePret() * 1e6);
       const sources = [...postesB().filter(p => !p.fin && sousTension(p.t)).map(p => p.t), ...UNITES.filter(u => TYPES[u.type].mw && !u.fin && sousTension(u.t) && u.cap <= KV[kvV].cap).map(u => u.t)];
       if (relierA(v.centre, kvV, sources)) { n++; continue; }
-      if (dispoType('poste')) { const site = LISTE.filter(x => !raison(x, 'poste') && dist(x, v.centre) >= 1 && dist(x, v.centre) <= 3).sort((a, b) => dist(a, v.centre) - dist(b, v.centre))[0];
+      if (!postesB().some(p => p.fin && dist(p.t, v.centre) <= 3)) { const site = LISTE.filter(x => !raison(x, 'poste') && dist(x, v.centre) >= 1 && dist(x, v.centre) <= 3).sort((a, b) => dist(a, v.centre) - dist(b, v.centre))[0];
         if (site && typeof acheterUnite(site, 'poste') !== 'string') { relierA(site, 225, postesB().filter(p => p.t !== site && sousTension(p.t)).map(p => p.t)); acheterLigne(site, v.centre, 63); acheterLigne(site, v.centre, 63); n++; } }
     }
   }
-  for (const [b, tx] of suivi) {
-    if (n >= 6 || tx < .92 || !BR.includes(b)) continue;
+  for (const b of suivi) {
+    if (n >= 6 || !BR.includes(b)) continue;
     if (S.argent < 0) financer(taillePret() * 1e6);
     if (b.type === 'L') {  // une ligne saturée est doublée ; une ligne 15 kV saturée est remplacée par du 63 kV
       const kv = b.kv <= 15 && kvV > 15 ? kvV : b.kv, a = b.a, c = b.b;
@@ -97,34 +100,36 @@ function reparerBot(suivi) {
   suivi.clear();
 }
 // eau pour le banc : chaque ville reçoit un captage, un château d'eau, puis une épuration, et les usines suivent les normes
+const entree = (t, v) => v.tuiles.slice().sort((a, b) => dist(a, t) - dist(b, t))[0];  // le quartier le plus proche : le centre peut être entièrement entouré
 function siteEau(type, v, dmax = 5) {  // on laisse libre la couronne autour de la ville pour qu'elle puisse grandir
-  const d = t => Math.min(...v.tuiles.map(x => dist(x, t))), cout = t => (d(t) < 2 ? 10 : d(t)) + (SITES.includes(t) ? 20 : 0);
-  return LISTE.filter(t => !raison(t, type) && d(t) <= dmax && cheminEau(t, v.centre, 'p')).sort((a, b) => cout(a) - cout(b) || b.accept - a.accept)[0] || null;
+  const d = t => Math.min(...v.tuiles.map(x => dist(x, t))), cout = t => (d(t) < 2 ? 10 : d(t)) + (SITES.includes(t) ? 20 : 0) + (type === 'forage' && t.nitr > .6 ? 40 : 0);  // trop de nitrates sous les cultures
+  return LISTE.filter(t => !raison(t, type) && d(t) <= dmax && cheminEau(t, entree(t, v), 'p')).sort((a, b) => cout(a) - cout(b) || b.accept - a.accept)[0] || null;
 }
 function acheterEau(type, v, dmax = 5) {
   const t = siteEau(type, v, dmax); if (!t) return null;
   const c = coutType(type) * 1e6; if (S.argent < c && !financer(c - S.argent + taillePret() * 1e6)) return null;
   const u = acheterUnite(t, type); return typeof u === 'string' ? null : u;
 }
-function relierEau(u, v, type) { const p = cheminEau(u.t, v.tuiles.slice().sort((a, b) => dist(a, u.t) - dist(b, u.t))[0], FAM[type]); if (!p) return false; S.argent -= (p.length - 1) * COUT_TUYAU[FAM[type]] * 1e6; poserConduite(null, null, type, p); return true; }
+function relierEau(u, v, type) { const p = cheminEau(u.t, entree(u.t, v), FAM[type]); if (!p) return false; S.argent -= (p.length - 1) * COUT_TUYAU[FAM[type]] * 1e6; poserConduite(null, null, type, p); return true; }
 function botPollution() {  // comme un joueur attentif : on coupe les captages touchés par une pollution, on les rouvre après
   for (const u of UNITES) if (TYPES[u.type].role === 'captage') { const t = touche0(u); if (t && u.dispo !== false) { u.dispo = false; u.coupeBot = true; } else if (!t && u.coupeBot) { u.dispo = true; u.coupeBot = false; } }
 }
 function botEau() {
   const a = annee(S.min);
   for (const v of VILLES) {
-    const C = v.res, besoin = (v.m3d || 0) * 96 * 1.35 / (1 - (C?.fuite || .1));
+    const C = v.res, besoin = (v.m3d || 0) * 96 * 1.35 / (1 - (C?.fuite || .1)) * (v.rang === 'village' && v.tuiles.length > 1 ? 3 : 1);  // au prochain quartier, le village devient une ville trois fois plus peuplée
     const capJ = C ? Math.min(C.unites.filter(u => TYPES[u.type].role === 'captage').reduce((s, u) => s + TYPES[u.type].m3 * nU(u), 0), (C.dispo || 0) * 96 * 1.1) : 0;  // un forage sur une nappe vide ne compte plus
     const enCours = UNITES.some(u => u.fin && estEauU(u) && Math.min(...v.tuiles.map(x => dist(x, u.t))) <= 5);
     if (capJ < besoin && !enCours) {
       let u = null;
+      if (!capJ && v.hab > 8000) for (let i = 0; i < 3; i++) { const f = acheterEau('forage', v); if (f) relierEau(f, v, 'potable'); }  // en attendant l'usine de potabilisation (18 mois), des forages prêts en 4 mois
       const nappeOk = S.eau.nappe > .45, profOk = S.eau.profonde > .5 && UNITES.filter(x => x.type === 'forageP').length < 3;
       if ((besoin - capJ > 4000 || !nappeOk) && dispoType('potab')) { u = acheterEau('prise', v, 8); if (u) { const p = acheterEau('potab', v); if (p) { relierEau(u, v, 'brute'); relierEau(p, v, 'potable'); u = p; } } }
       u = u || (nappeOk && acheterEau('forage', v)) || (profOk && dispoType('forageP') && acheterEau('forageP', v)) || acheterEau('source', v) || (dispoType('dessal') && acheterEau('dessal', v, 4)) || (!dispoType('potab') && acheterEau('forage', v));
       if (u && u.type !== 'potab') relierEau(u, v, 'potable');
     }
-    if (C && !C.pression && !enCours) { const s = acheterEau('chateau', v, 2); if (s) relierEau(s, v, 'potable'); }
-    if (C && C.volMax && C.volMax < besoin * .15 && !enCours) { const s = acheterEau('chateau', v, 2); if (s) relierEau(s, v, 'potable'); }
+    if (C && !C.pression && !enCours) { const s = acheterEau('chateau', v); if (s) relierEau(s, v, 'potable'); }
+    if (C && C.volMax && C.volMax < besoin * .15 && !enCours) { const s = acheterEau('chateau', v); if (s) relierEau(s, v, 'potable'); }
     // assainissement : lagunage pour les petits villages, station d'épuration pour les villes
     const E = v.egout, capE = E ? E.unites.reduce((s, u) => s + ehU(u), 0) : 0;
     if (capE < v.hab * 1.1 && !UNITES.some(u => u.fin && TYPES[u.type].role === 'epuration')) {
@@ -132,7 +137,9 @@ function botEau() {
       if (ep) relierEau(ep, v, 'usee');
     }
     // traitement : on ajoute l'étape qui corrige le défaut
-    if (C && !C.conf) for (const p of C.unites.filter(u => u.type === 'potab' && !u.fin)) {
+    const usines = C ? C.unites.filter(u => u.type === 'potab') : [];
+    if (C && !C.conf && !usines.length && !enCours && dispoType('potab')) { const p = acheterEau('potab', v); if (p) relierEau(p, v, 'potable'); }  // des forages seuls, sous les cultures, ne suffisent pas
+    if (C && (!C.conf || S.jourPrec?.nc > 0)) for (const p of usines.filter(u => !u.fin)) {
       const k = Object.keys(ETAPES).find(k => !(p.etapes || []).includes(k) && etapeOk(k)); if (k) ajouterEtape(p, k);
     }
     if (rd('reut') && E) for (const u of E.unites.filter(u => u.type === 'step' && !u.fin && !u.reut)) if (S.argent > REUT.step[1] * 1e6 + reserveBot()) equiperReut(u);
@@ -144,7 +151,7 @@ function botDechets() {  // en gestionnaire prudent : flotte au besoin, décharg
   const cible = Math.ceil(besoinCamions() * 1.15); if (D.jours.length >= 7 && (D.camions < cible || D.camions > cible + 2)) changerCamions(cible);
   const poser = ty => { const t = LISTE.filter(x => !raison(x, ty) && Math.min(...VILLES.map(v => dist(v.centre, x))) <= 7).sort((x, y) => Math.min(...VILLES.map(v => dist(v.centre, x))) - Math.min(...VILLES.map(v => dist(v.centre, y))) || hache(x.q, x.r, 16) - hache(y.q, y.r, 16))[0]; return t && typeof acheterUnite(t, ty) !== 'string'; };
   const de = etatDecharges();
-  if (de.ans < 4 && !enCours('decharge')) poser('decharge');
+  if ((de.ans < 4 || !nb('decharge')) && !enCours('decharge')) poser('decharge');
   if (dispoType('decheterie') && !nb('decheterie')) poser('decheterie');
   for (const f of ['verre', 'emb', 'bio']) if (!D.modes[f] && modeDispo(f) && S.argent > coutMode(f) + reserveBot()) deployerMode(f);
   if (D.modes.emb && nb('tri') * capTri() < p * .2 && !enCours('tri')) poser('tri');
@@ -166,36 +173,37 @@ function botMois(st, suivi) {
   S.rd.budget = Math.max(1, Math.round(st.budget * pointeEstimee() / 10));  // budget de recherche proportionnel à la taille du réseau
   if (!S.rd.cours) { const r = st.rd.map(id => RDI[id]).find(r => r && rdDispo(r)); if (r) { S.rd.cours = r.id; S.rd.avance = 0; } }
   if (rd('effac')) S.effacement = S.delestage > 0 || marge() < 60;
+  if (S.argent < reserveBot()) financer(taillePret() * 1e6);
+  const r0 = S.rapports.at(-1)?.res ?? 0, dt = r0 < 0 && S.sat > 60 && S.tarif.res < 200 ? 2 : r0 > 20e6 && S.tarif.res > 168 ? -2 : 0; S.tarif.res += dt; S.tarif.ter += dt;  // à perte, il augmente ses prix tant que les habitants l'acceptent ; il les rend ensuite
   reparerBot(suivi); botEau(); botDechets();
   const ch = UNITES.find(estCharbon);
   if (ch && st.ferme && (an > 2031 || (an === 2031 && mo >= 6) || (an >= 2026 && capFerme(true) > pointeEstimee(1) * 1.2))) fermer(ch);
-  const plusGros = Math.max(0, ...UNITES.filter(u => TYPES[u.type].mw && !TYPES[u.type].fatal).map(u => u.cap));  // on garde de quoi perdre la plus grosse centrale
-  const pe = pointeEstimee(2), besoin = pe * 1.1 + plusGros * .9 - capFerme(st.ferme && an >= 2026);
-  const tropGros = ty => TYPES[ty].mw > Math.max(pe * .6, 15) && st.ferme2.some(x => x !== ty && dispoType(x) && (!TYPES[x].rd || rd(TYPES[x].rd)) && TYPES[x].mw <= Math.max(pe * .6, 15));  // pas de groupe démesuré
-  if (besoin > 0) for (const ty of st.ferme2) { if (tropGros(ty)) continue; if (construireBot(ty)) break; }
+  const pe = pointeEstimee(2), pret = ty => dispoType(ty) && (!TYPES[ty].rd || rd(TYPES[ty].rd));
   if (st.vert) {
-    const cible = clamp(.35 + (an - 2027) * .045, .3, .96), mesure = (S.rapports.at(-1)?.bas ?? 35) / 100, Edem = pointeEstimee(0) * .62 * 8760;
-    const nb = mesure < cible - .1 ? 2 : mesure < cible ? 1 : 0;  // on mesure la part bas carbone réelle de l'année passée
-    // un réacteur à la fois tant que la part bas carbone reste sous 90 %, s'il ne dépasse pas la pointe et si la dette reste sous la moitié du plafond ;
-    // il passe avant les renouvelables, qui sinon prennent toute la capacité d'emprunt et les sites au bord de l'eau
-    const financable = ty => S.dette + Math.max(0, coutType(ty) * 1.15e6 - S.argent) <= detteMax() * .5;
-    if (mesure < .9 && !UNITES.some(u => (u.type === 'smr' || u.type === 'nucleaire') && u.fin)) for (const ty of ['smr', 'nucleaire']) if (TYPES[ty].mw <= pe * .9 && financable(ty) && construireBot(ty)) break;
-    for (let k = 0; k < nb && energieBas() < (FRONT_T ? 1.8 : 1.15) * Edem; k++)  // sans export possible, la surproduction est perdue
-      if (!['offshore', 'eolien', 'solaire'].some(construireBot)) break;
-    const ren = UNITES.filter(u => TYPES[u.type].fatal && u.type !== 'fil').reduce((a, u) => a + u.cap, 0), bat = UNITES.filter(u => u.type === 'batterie').reduce((a, u) => a + u.cap, 0);
-    if (ren > pointeEstimee(0) * .5 && bat < ren * .35) construireBot('batterie');
+    const bas = (S.rapports.at(-1)?.bas ?? 0) / 100, E = pe * .72 * 8760, prod = energieBas(), chantier = UNITES.some(u => (u.fin || u.agr) && (CF[u.type] || u.type === 'barrage'));
+    const ren = UNITES.filter(u => TYPES[u.type].fatal && u.type !== 'fil').reduce((a, u) => a + capPrevue(u), 0), bat = UNITES.filter(u => u.type === 'batterie').reduce((a, u) => a + capPrevue(u), 0);
+    // un grand ouvrage à la fois, s'il ne dépasse pas la pointe et si la dette reste raisonnable
+    const financable = ty => S.dette + Math.max(0, coutType(ty) * 1.15e6 - S.argent) <= detteMax() * .7;
+    if (prod < E || (bas < .93 && !chantier && prod < (FRONT_T ? 1.8 : 1.4) * E))  // on vise la consommation entière, puis on corrige d'après la part bas carbone mesurée
+      for (const ty of ren < pe * .5 ? ['barrage', 'eolien', 'smr', 'nucleaire', 'offshore', 'solaire', 'biomasse'] : ['barrage', 'smr', 'nucleaire', 'biomasse', 'offshore', 'solaire'])
+        if (pret(ty) && TYPES[ty].mw <= pe * 1.1 && financable(ty) && !(TYPES[ty].delai > 24 && UNITES.some(u => u.type === ty && u.fin)) && construireBot(ty)) break;
+    if (pret('batterie') && ren > pe * .5 && bat < ren * .35 && financable('batterie')) construireBot('batterie');
   }
+  const plusGros = Math.max(0, ...UNITES.filter(u => TYPES[u.type].mw && !TYPES[u.type].fatal).map(u => u.cap));  // on garde de quoi perdre la plus grosse centrale
+  const besoin = pe * 1.1 + (FRONT_T ? 0 : plusGros * .9) - capFerme(st.ferme && an >= 2026);
+  const tropGros = ty => TYPES[ty].mw > pe * 1.1 && st.ferme2.some(x => TYPES[x].mw < TYPES[ty].mw && pret(x)) && (FRONT_T || UNITES.some(u => u.type === ty));  // pas de groupe démesuré, sauf la première centrale de base d'une île
+  if (besoin > 0) for (const ty of st.ferme2) { if (tropGros(ty)) continue; if (construireBot(ty)) break; }
 }
-async function bancPartie(carte, diff, strat, graine) {
+async function bancPartie(carte, diff, strat, graine, fin = 2050) {  // fin : arrêt anticipé, pour les essais courts
   BANC_ON = true; S.pause = true;
   nouvellePartie(diff, carteDef(carte, graine));
   S.pause = true;
-  const st = STRATS[strat], suivi = new Map(), t0 = performance.now(); let jours = 0;
+  const st = STRATS[strat], suivi = new Set(), t0 = performance.now(); let jours = 0;
   S.min = Math.ceil(S.min / 15) * 15;
   const villesKO = VILLES.filter(v => !v.servie).map(v => v.nom);
-  while (!S.fini && annee(S.min) < 2050) {
+  while (!S.fini && annee(S.min) < fin) {
     S.imb = integrer(15); S.min += 15; pas(S.min);
-    for (const b of BR) if (actifB(b) || b.hs > S.min) suivi.set(b, Math.max(suivi.get(b) || 0, actifB(b) ? b.taux : 1.2));
+    for (const b of BR) if (b.taux >= .92 && actifB(b)) suivi.add(b);  // les lignes saturées du mois ; une ligne tombée dans une tempête, elle, se répare seule
     if (Math.abs(heure(S.min)) < .01) { jours++; if (st.rd) botPollution(); if (jours % 30 === 0) botMois(st, suivi); if (jours % 120 === 0) { bancEtat?.(`${CARTE.nom} · ${DIFF[diff].nom} · ${st.nom} · ${annee(S.min)}`); await new Promise(r => setTimeout(r, 0)); } }
   }
   const r49 = S.rapports.at(-1) || {}, compte = {};

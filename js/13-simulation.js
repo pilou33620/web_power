@@ -1,29 +1,32 @@
 "use strict";
 // ============================================================ un pas de 15 minutes : économie, sécurité, événements
+const ENTRETIEN = { 15: 4e3, 63: 20e3, 225: 40e3, 400: 70e3 };  // € par hexagone de ligne et par an
 function pas(m, silencieux = false) {
   dispatch(m);
   if (silencieux) for (const u of [...UNITES, IMP]) u.p = actifU(u) ? u.c : 0;
-  const D = S.D, prod = {}, tot = Math.max(1, UNITES.reduce((a, u) => a + (actifU(u) ? Math.max(0, u.p) : 0), 0) + Math.max(0, IMP.p));
-  for (const u of UNITES) if (actifU(u) && TYPES[u.type].f) prod[TYPES[u.type].f] = (prod[TYPES[u.type].f] || 0) + u.p;
+  const D = S.D, AU = UNITES.filter(u => TYPES[u.type].f && actifU(u)), prod = {}, tot = Math.max(1, AU.reduce((a, u) => a + Math.max(0, u.p), 0) + Math.max(0, IMP.p));
+  for (const u of AU) prod[TYPES[u.type].f] = (prod[TYPES[u.type].f] || 0) + u.p;
   prod.import = IMP.p;
-  const co2 = (UNITES.reduce((a, u) => a + (actifU(u) ? Math.max(0, u.p) * co2U(u) : 0), 0) + Math.max(0, IMP.p) * 80) / tot;
+  const co2 = (AU.reduce((a, u) => a + Math.max(0, u.p) * co2U(u), 0) + Math.max(0, IMP.p) * 80) / tot;
   S.hist.push({ m, prod, charge: S.charge + S.pertes, dem: S.demTot + S.pertes, co2, spot: S.spot }); if (S.hist.length > 96) S.hist.shift();
   // économie du pas (0,25 h)
   const kd = S.demServie > 0 ? clamp(1 - S.delestage / S.demServie, 0, 1) : 0, sv = c => D.villes.filter(x => x.v.servie).reduce((a, x) => a + x[c], 0) * kd;
   const e = S.charge * .25, eDist = .25 * (sv('res') + sv('ter') + sv('crit')), ventes = .25 * (sv('res') * S.tarif.res + (sv('ter') + sv('crit')) * S.tarif.ter + sv('ind') * S.tarif.ind) * (CARTE.tarifK || 1) * tarifEre(annee(m));
-  const comb = UNITES.reduce((a, u) => a + (actifU(u) && u.p > 0 ? u.p * .25 * (u.type === 'barrage' ? 2 : prixCombustible(u.type) * (S.evt.gaz > m && (u.type === 'gaz' || u.type === 'tac') ? 1.6 : 1) * (u.type === 'gaz' && rd('ccga') ? .9 : 1)) : 0), 0);
-  const carbone = UNITES.reduce((a, u) => a + (actifU(u) ? Math.max(0, u.p) * .25 * co2U(u) / 1e3 : 0), 0) * prixCO2();
+  const comb = AU.reduce((a, u) => a + (u.p > 0 ? u.p * .25 * (u.type === 'barrage' ? 2 : prixCombustible(u.type) * (S.evt.gaz > m && (u.type === 'gaz' || u.type === 'tac') ? 1.6 : 1) * (u.type === 'gaz' && rd('ccga') ? .9 : 1)) : 0), 0);
+  const carbone = AU.reduce((a, u) => a + Math.max(0, u.p) * .25 * co2U(u) / 1e3, 0) * prixCO2();
   const pv = prixVoisin(m), imp = Math.max(0, IMP.p) * .25 * pv, exp = Math.max(0, -IMP.p) * .25 * pv * (CARTE.exportK || .7) + (rd('h2') ? S.ecretement * .25 * 45 : 0);
-  const opex = UNITES.reduce((a, u) => a + (u.fin ? 0 : u.cap * (amel(u, 'panneaux') ? .75 : 1) * (TYPES[u.type].opex || 0) * 1e3), 0) / (365 * 96) + e * 12 + eDist * DISTRIB * tarifEre(annee(m)) + LIGNES.reduce((a, l) => a + l.len * ({ 15: 4e3, 63: 20e3, 225: 40e3, 400: 70e3 }[l.kv]), 0) / (365 * 96);
+  const opex = UNITES.reduce((a, u) => a + (u.fin ? 0 : u.cap * (amel(u, 'panneaux') ? .75 : 1) * (TYPES[u.type].opex || 0) * 1e3), 0) / (365 * 96) + e * 12 + eDist * DISTRIB * tarifEre(annee(m)) + LIGNES.reduce((a, l) => a + l.len * ENTRETIEN[l.kv], 0) / (365 * 96);
   const rdc = (S.rd.cours ? S.rd.budget : 0) * 1e6 / (365 * 96), prets = S.prets.reduce((a, p) => a + p.annuite, 0) / (365 * 96);
   pasChaleur(m);
   for (const v of VILLES) if (v.tuiles.some(t => t.quartier === 'hopital') && (!v.servie || S.delestage > 1)) v.hopCoupe = (v.hopCoupe || 0) + 15;  // l'hôpital exige une électricité sans coupure
   const W = pasEau(m), amendes = (annee(m) >= 2032 && UNITES.some(u => estCharbon(u) && !u.fin && u.dispo) ? 40e6 / (365 * 96) : 0) + W.amendes;
   const bas = (prod.solaire || 0) + (prod.eolien || 0) + Math.max(0, prod.hydro || 0) + (prod.nucleaire || 0) + (prod.biomasse || 0) + Math.max(0, prod.stockage || 0);
   const ren = bas - (prod.nucleaire || 0), coupure = (S.demIlot + S.delestage) / Math.max(1, S.demTot) * 15;
-  for (const c of [S.jour, S.an]) Object.assign(c, { ventes: c.ventes + ventes + W.ventes, comb: c.comb + comb, carbone: c.carbone + carbone, imp: c.imp + imp, exp: c.exp + exp, opex: c.opex + opex + W.opex, rd: c.rd + rdc, prets: c.prets + prets, amendes: c.amendes + amendes,
-    m3: c.m3 + W.livre, m3d: c.m3d + W.dem, m3m: c.m3m + W.manque, nc: c.nc + W.nc, eu: c.eu + W.usees, ut: c.ut + W.nonTraite, eauV: c.eauV + W.ventes, eauO: c.eauO + W.opex,
-    e: c.e + e, co2: c.co2 + co2 * e, bas: c.bas + bas / tot * e, ren: c.ren + ren / tot * e, coupure: c.coupure + coupure, pointe: Math.max(c.pointe, S.charge + S.pertes) });
+  for (const c of [S.jour, S.an]) {  // additions directes : un objet intermédiaire à chaque pas coûtait cher
+    c.ventes = c.ventes + ventes + W.ventes; c.comb += comb; c.carbone += carbone; c.imp += imp; c.exp += exp; c.opex = c.opex + opex + W.opex; c.rd += rdc; c.prets += prets; c.amendes += amendes;
+    c.m3 += W.livre; c.m3d += W.dem; c.m3m += W.manque; c.nc += W.nc; c.eu += W.usees; c.ut += W.nonTraite; c.eauV += W.ventes; c.eauO += W.opex;
+    c.e += e; c.co2 += co2 * e; c.bas += bas / tot * e; c.ren += ren / tot * e; c.coupure += coupure; c.pointe = Math.max(c.pointe, S.charge + S.pertes);
+  }
   S.argent += ventes + W.ventes + exp - comb - carbone - imp - opex - W.opex - rdc - prets - amendes;
   if (silencieux) return;
   // surcharges : la protection déclenche une ligne restée au-delà de 130 % pendant 45 minutes
@@ -60,7 +63,9 @@ function minuit(m) {
   if (S.crise) { const c = coutCrise() / 365; S.argent -= c; S.jour.opex += c; S.an.opex += c; }
   const d0 = date(m); if (d0.getUTCMonth() === 2 && d0.getUTCDate() === 1 && annee(m) >= (S.mandat?.fin ?? AN0 + 2)) elections(m);
   // au début du siècle, un village sans courant fâche mais ne fait pas révoquer : la pénalité plafonne à 35 points avant 1935
-  const cible = 80 - hopPen - Math.min(70 * Math.max(.5, exigence), S.an.coupure * .25 * exigence) - Math.max(0, S.tarif.res - 170) * .7 - Math.max(0, S.tarif.ter - 150) * .3 - Math.min(20, charbon * 3) - S.nimby + (S.an.bas / Math.max(1, S.an.e)) * 8 - eauPen - S.dec.pen;
+  // une panne s'oublie (la moitié en trois semaines) : avec le cumul de l'année, rien ne permettait de remonter avant le 1er janvier
+  S.memCoup = m >= (S.grace || 0) ? Math.min(280, (S.memCoup || 0) * .97 + j.coupure) : 0;
+  const cible = 80 - hopPen - Math.min(70 * Math.max(.5, exigence), S.memCoup * .25 * exigence) - Math.max(0, S.tarif.res - 170) * .7 - Math.max(0, S.tarif.ter - 150) * .3 - Math.min(20, charbon * 3) - S.nimby + (S.an.bas / Math.max(1, S.an.e)) * 8 - eauPen - S.dec.pen;
   S.eauPen = eauPen;
   if (m >= (S.grace || 0)) S.sat = clamp(S.sat + (cible - S.sat) * .03, 0, 100); S.nimby *= .985;
   // recherche

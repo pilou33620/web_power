@@ -32,11 +32,8 @@ function finValide(t, kv) {
   if (ty !== 'poste' && LIGNES.some(l => (l.a === t || l.b === t) && (l.kv > 63) !== (kv > 63))) return `${t.occ.nom} est déjà raccordée en ${kv > 63 ? '15/63' : '225/400'} kV : seul un poste 225/63 kV change de tension`;
   return null;
 }
-function capLigne(l) {
-  let k = 1 + (rd('htls') ? .3 : 0) + (rd('compens') && l.kv > 63 ? .1 : 0);
-  if (rd('dlr')) { const w = meteo(S.min); if (w.temp < 8 || w.vent > 9) k += .15; }
-  return KV[l.kv].cap * k;
-}
+const bonusLignes = () => { const k = 1 + (rd('htls') ? .3 : 0), w = rd('dlr') && meteo(S.min), d = w && (w.temp < 8 || w.vent > 9) ? .15 : 0; return [k + d, k + (rd('compens') ? .1 : 0) + d]; };  // jusqu'à 63 kV, au-delà
+const capLigne = (l, k = bonusLignes()) => KV[l.kv].cap * k[+(l.kv > 63)];
 function tracerLigne(a, b, kv, { immediat = false, chemin: p0 = null } = {}) {
   a = bout(a); b = bout(b);
   const p = p0 || chemin(a, b); if (!p) return null;

@@ -188,7 +188,7 @@ const GUIDE = [
   { r: 'Déchets', t: 'Satisfaites le centre-ville', l: 'Le centre-ville veut une collecte fréquente. Dans l’onglet Déchets, passez les ordures résiduelles à 3 passages par semaine.', cible: '[data-act=freq-dec][data-id=res][data-k="3"]', ok: () => S.dec.modes.res >= 3, bouton: ['Ouvrir l’onglet Déchets', () => ouvrir('dechets')] },
   { r: 'Malus', t: 'Regardez les malus d’un bâtiment', l: 'Chaque bâtiment a ses malus : fumées, odeurs, jus de décharge… Cliquez sur la décharge pour ouvrir sa fiche : vous y verrez ses malus et les spécialités qui les réduisent, deux au plus par installation. Les boutons grisés attendent une recherche ou la fin du chantier.', ok: () => S.onglet === 'hex' && selT?.occ?.type === 'decharge', bouton: ['Montrer la décharge', () => { const u = UNITES.find(x => x.type === 'decharge'); if (!u) return; if (portrait()) ouvrir('carte'); cible.set(u.t.x, 0, u.t.z); majCam(); placeAnneau(selR, u.t); }] },
   { r: 'Ensemble', t: 'Les trois réseaux sont liés', l: 'Une ville sans électricité arrête ses pompes et ses sites de déchets (coupure en cascade). Les boues des épurations deviennent des déchets. Les jus de décharge polluent la rivière. Plus tard : réseau de chaleur, enquêtes publiques, élections, plan de crise.', suivant: true },
-  { r: 'Fin', t: 'À vous de jouer', l: 'Vous savez gérer les trois réseaux. Premier conseil : Valmont dépend d’une seule turbine, et une panne la plongerait dans le noir. Construisez vite une seconde centrale. Relancez le temps pour finir vos chantiers et continuez cette partie librement jusqu’en 2050, ou lancez une campagne depuis le menu. Le tutoriel en fiches reste dans le menu.', suivant: true, fin: true },
+  { r: 'Fin', t: 'À vous de jouer', l: 'Vous savez gérer les trois réseaux. Premier conseil : Valmont dépend d’une seule turbine, qui coûte cher et peut tomber en panne. Posez un « Poste », reliez-le à Valmont en 63 kV et à la frontière en 225 kV : vous achèterez le courant qui manque et vendrez le surplus. Relancez le temps pour finir vos chantiers et continuez cette partie librement jusqu’en 2050, ou lancez une campagne depuis le menu. Le tutoriel en fiches reste dans le menu.', suivant: true, fin: true },
 ];
 function lancerGuide() {
   nouvellePartie('facile', carteDef('valmont')); $('#modale').hidden = true;
@@ -234,7 +234,7 @@ function rapportAnnuel(r, er) {
 }
 function finPartie(cause) {
   S.fini = cause; S.pause = true; if (BANC_ON) return;
-  modale(`<h2 id="modale-titre">${cause === 'faillite' ? 'Faillite' : 'Révocation'}</h2><p>${cause === 'faillite' ? 'La trésorerie est passée sous −300 M€ : les banques reprennent la gestion du réseau.' : 'La satisfaction des habitants est restée sous 15 % pendant quatre mois : le conseil régional vous retire la concession.'}</p>
+  modale(`<h2 id="modale-titre">${cause === 'faillite' ? 'Faillite' : 'Révocation'}</h2><p>${cause === 'faillite' ? `La trésorerie est passée sous −${nf(seuilFaillite() / 1e6)} M€ : les banques reprennent la gestion du réseau.` : 'La satisfaction des habitants est restée sous 15 % pendant quatre mois : le conseil régional vous retire la concession.'}</p>
     <div class="choix-l">${Object.entries(DIFF).map(([k, d]) => `<button type="button" data-act="diff" data-id="${k}" class="${k === diffChoisie ? 'actif' : ''}">${d.nom}<small>${nf(d.argent)} M€</small></button>`).join('')}</div>
     <button type="button" class="btn" data-act="nouvelle">Recommencer</button>`);
 }

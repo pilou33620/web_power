@@ -4,7 +4,7 @@
 const DIFF = { facile: { nom: 'Facile', argent: 400, k: .95, croit: .8, evt: .5, sat: 80 }, normal: { nom: 'Normal', argent: 250, k: 1, croit: 1, evt: 1, sat: 72 }, difficile: { nom: 'Difficile', argent: 150, k: 1.08, croit: 1.25, evt: 1.6, sat: 64 } };
 const AN0 = 2000;  // la campagne commence le 1er janvier 2000, dans une ville nouvelle sans aucune installation
 const DEBUT = Date.UTC(AN0, 0, 1, 0, 0) / 60000 + 8 * 60;
-const date = m => new Date((DEBUT + m) * 60000);
+let DATE_M, DATE_D; const date = m => (m === DATE_M ? DATE_D : (DATE_M = m, DATE_D = new Date((DEBUT + m) * 60000)));  // un même instant est demandé des dizaines de fois par pas
 // (appelées des dizaines de fois par pas de simulation : ni objet Date, ni recalcul dans la même journée)
 const heure = m => { const x = Math.floor((DEBUT + m) % 1440); return Math.floor(x / 60) + x % 60 / 60; };
 let JOUR = -1, AN_J = 0, JOUR_AN = 0;
