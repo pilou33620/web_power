@@ -466,7 +466,7 @@ export function installerModeles(e, iles = [], { graine = 'archipel', tousLesMod
     }
     for (const cle in e.vegetation.secteurs) {
       const ms = e.vegetation.secteurs[cle], S = secteurs.get(cle.split('|')[1]), vu = !(S?.veg > 0 && S.etat >= VEG);
-      ms.crown.visible = vu; if (ms.trunk) ms.trunk.visible = vu;
+      ms.crown.visible = vu && (!ms.k.herbe || ms.crown.visible); if (ms.trunk) ms.trunk.visible = vu;
     }
   }
 

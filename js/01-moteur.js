@@ -25,7 +25,7 @@ const e = creerVille(canvas.parentElement, g, { canvas, quality: QUALITES[qualit
 for (const w of Object.values(WEATHERS)) w.fog *= 0.35; // (la carte se joue : elle reste lisible par tous les temps)
 /** Deux fois moins de triangles pour la même image : ni l'ombre des pièces de moins de 1,4 point de la carte d'ombres, ni (en léger) les pièces de moins d'un pixel ne se voient. */
 const finesse = () => { FINESSE.k = qualite.niveau === 'leger' ? 1 : 0.7; FINESSE.ombre = e.q.shadow / 2; };
-finesse(); Object.assign(e.ambiance.ombre, { marge: 0.04, cos: Math.cos(0.7 * Math.PI / 180) }); // (l'ombre se recalcule toutes les 5 images, pas à chaque image d'un déplacement de la vue ou du soleil)
+finesse();
 e.terrain.brown = 0; // (lacs et rivière en eau claire)
 e.ambiance.speed = 0; // (l'heure est celle du jeu)
 e.fow = e.add(new FogOfWar(e)); e.fow.reveal = () => {}; // (un quartier posé ne découvre pas les terres d'à côté)
