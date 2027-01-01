@@ -270,3 +270,5 @@ Options disponibles :
 Le programme écrit `banc-resultats.json` et `banc-rapport.md`. Les résultats de référence sont dans [`banc/rapport-reference.md`](banc/rapport-reference.md).
 
 Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes et la sauvegarde. `node tutoriel.js <adresse du jeu>` joue les 21 étapes du tutoriel guidé à la souris et vérifie que chacune se valide (5 minutes environ sans carte graphique).
+
+`node fluidite.js <adresse du jeu>` vérifie que le jeu passe tout seul en qualité légère sur un appareil trop lent (moins de 25 images par seconde pendant 8 s), sauf si le joueur a choisi sa qualité.

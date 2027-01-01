@@ -8,7 +8,7 @@ import { creerVille } from '../graphismes/engine/Ville.js';
 import { rectGrid } from '../graphismes/engine/hex.js';
 import { FogOfWar } from '../graphismes/engine/FogOfWar.js';
 import { WEATHERS } from '../graphismes/engine/Weather.js';
-import { U } from '../graphismes/engine/shared.js';
+import { U, FINESSE } from '../graphismes/engine/shared.js';
 import { setSaison } from '../graphismes/engine/Epoques.js';
 import { pylone, poste } from '../graphismes/engine/Lignes.js';
 import { voie } from '../graphismes/engine/Buildings.js';
@@ -17,12 +17,15 @@ import { installerModeles } from '../graphismes/modeles/index.js';
 const COLS = 30, ROWS = 21; // (la grille du jeu, 01-outils.js : la case i du moteur est LISTE[i])
 const QUALITES = { leger: 'basse', normal: 'moyenne', riche: 'haute' }, CLE_Q = 'gridmaster-qualite';
 const lireQ = () => { try { return new URLSearchParams(location.search).get('qualite') || localStorage.getItem(CLE_Q); } catch { return null; } };
-const qualite = { niveau: QUALITES[lireQ()] ? lireQ() : matchMedia('(pointer: coarse)').matches ? 'leger' : 'normal' };
+const choisie = !!QUALITES[lireQ()], qualite = { choisie, niveau: choisie ? lireQ() : matchMedia('(pointer: coarse)').matches ? 'leger' : 'normal' }; // (choisie : par le joueur, le jeu n'y touche plus)
 
 const canvas = document.getElementById('carte'), g = rectGrid(COLS, ROWS);
 for (const c of g.cells) c.h = 0.14;
 const e = creerVille(canvas.parentElement, g, { canvas, quality: QUALITES[qualite.niveau], reglages: { dof: false } });
 for (const w of Object.values(WEATHERS)) w.fog *= 0.35; // (la carte se joue : elle reste lisible par tous les temps)
+/** Deux fois moins de triangles pour la même image : ni l'ombre des pièces de moins de 1,4 point de la carte d'ombres, ni (en léger) les pièces de moins d'un pixel ne se voient. */
+const finesse = () => { FINESSE.k = qualite.niveau === 'leger' ? 1 : 0.7; FINESSE.ombre = e.q.shadow / 2; };
+finesse(); Object.assign(e.ambiance.ombre, { marge: 0.04, cos: Math.cos(0.7 * Math.PI / 180) }); // (l'ombre se recalcule toutes les 5 images, pas à chaque image d'un déplacement de la vue ou du soleil)
 e.terrain.brown = 0; // (lacs et rivière en eau claire)
 e.ambiance.speed = 0; // (l'heure est celle du jeu)
 e.fow = e.add(new FogOfWar(e)); e.fow.reveal = () => {}; // (un quartier posé ne découvre pas les terres d'à côté)
@@ -44,7 +47,8 @@ function monde(cases, chaines, graine) {
 e.add({ update() { const f = e.scene.fog; f.near *= 1.8; f.far *= 1.8; U.uHFog.value *= 0.45; } }); // (après l'ambiance : moins de voile, la région se regarde d'un seul coup d'œil)
 const MONDE = new THREE.Group(); MONDE.scale.setScalar(0.1); e.scene.add(MONDE);
 window.THREE = THREE;
+let saison = -1;
 window.MOTEUR = {
-  e, canvas, MONDE, monde, pylone, poste, voie, qualite, saison: (s) => setSaison(e, s),
-  reglerQualite(n) { if (!QUALITES[n]) return; qualite.niveau = n; e.setQuality(QUALITES[n]); e.setReglages({ dof: false }); try { localStorage.setItem(CLE_Q, n); } catch { /* stockage refusé : le choix vaut pour cette visite */ } },
+  e, canvas, MONDE, monde, pylone, poste, voie, qualite, saison: (s) => { if (s !== saison) setSaison(e, saison = s); }, // (setSaison réassemble tous les quartiers : seulement quand la saison change)
+  reglerQualite(n) { if (!QUALITES[n]) return; qualite.niveau = n; qualite.choisie = true; e.setQuality(QUALITES[n]); e.setReglages({ dof: false }); finesse(); try { localStorage.setItem(CLE_Q, n); } catch { /* stockage refusé : le choix vaut pour cette visite */ } },
 };

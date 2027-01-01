@@ -393,12 +393,13 @@ function blocVilleDec(v) {
   return `<div class="encart"><h3>Attentes des quartiers</h3><div class="stat">${cen ? `<span>Centre-ville</span><b>collecte fréquente (3 passages et plus), sans bruit</b>` : ''}${hop ? `<span>Hôpital</span><b>aucune coupure d’électricité</b>` : ''}${ind ? `<span>Zone industrielle</span><b>déchets dangereux à traiter à part</b>` : ''}<span>Chauffage urbain</span><b>${C ? `${pc(C.taux || 0)} des besoins servis` : 'non raccordée'}</b></div></div><div class="encart"><h3>Déchets de ${v.nom}</h3><div class="stat"><span>Production</span><b>${nf(v.decProd || 0, 1)} t/j</b><span>Bacs</span><b style="color:var(${v.deborde ? '--rouge' : '--vert'})">${v.deborde ? 'débordent' : pc(Math.min(1, remplissage(v)))}</b><span>Dépôts sauvages</span><b>${nf(v.sauvage)} t</b><span>Nuisances des sites</span><b>${nuisVille(v) > .5 ? nf(nuisVille(v), 1) : 'aucune'}</b></div></div>`;
 }
 const PANNEAUX = { dechets: panneauDechets, eau: panneauEau, accueil: panneauAccueil, dispatch: panneauDispatch, construire: panneauConstruire, reseau: panneauReseau, meteo: panneauMeteo, economie: panneauEconomie, rd: panneauRD, journal: panneauJournal, hex: panneauHex };
+let panneauHtml = '';  // garder 'auto' (le rafraîchissement, quatre fois par seconde) : la page n'est refaite que si le texte a changé
 function ouvrir(id, garder = false) {
   if (id === 'carte') { $('#panneau').classList.remove('ouvert'); S.onglet = 'carte'; majNav(); return; }
   if (id !== S.onglet) confirmer = null;
   S.onglet = id; $('#panneau').classList.add('ouvert');
   $('#titre-panneau').textContent = id === 'hex' && selT ? nomTuile(selT) : id === 'accueil' ? CARTE.nom : TITRES[id];
-  const c = $('#contenu-panneau'), sc = c.scrollTop; c.innerHTML = PANNEAUX[id](); c.scrollTop = garder ? sc : 0;
+  const c = $('#contenu-panneau'), sc = c.scrollTop, html = PANNEAUX[id](); if (garder !== 'auto' || html !== panneauHtml) c.innerHTML = panneauHtml = html; c.scrollTop = garder ? sc : 0;
   graphes(); majNav();
 }
 function majNav() { document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('actif', b.dataset.id === S.onglet)); }

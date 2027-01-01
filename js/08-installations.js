@@ -5,9 +5,12 @@ const DIFF = { facile: { nom: 'Facile', argent: 400, k: .95, croit: .8, evt: .5,
 const AN0 = 2000;  // la campagne commence le 1er janvier 2000, dans une ville nouvelle sans aucune installation
 const DEBUT = Date.UTC(AN0, 0, 1, 0, 0) / 60000 + 8 * 60;
 const date = m => new Date((DEBUT + m) * 60000);
-const heure = m => { const d = date(m); return d.getUTCHours() + d.getUTCMinutes() / 60; };
-const annee = m => date(m).getUTCFullYear();
-const jourAn = m => { const d = date(m); return (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5; };
+// (appelées des dizaines de fois par pas de simulation : ni objet Date, ni recalcul dans la même journée)
+const heure = m => { const x = Math.floor((DEBUT + m) % 1440); return Math.floor(x / 60) + x % 60 / 60; };
+let JOUR = -1, AN_J = 0, JOUR_AN = 0;
+const jourDe = m => { const j = Math.floor((DEBUT + m) / 1440); if (j !== JOUR) { JOUR = j; AN_J = date(m).getUTCFullYear(); JOUR_AN = j - Date.UTC(AN_J, 0, 0) / 864e5; } };
+const annee = m => { jourDe(m); return AN_J; };
+const jourAn = m => { jourDe(m); return JOUR_AN; };
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const hhmm = m => { const d = date(m); return `${d.getUTCHours()} h ${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 const jourTxt = m => { const d = date(m); return `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]}`; };

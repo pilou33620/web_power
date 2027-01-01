@@ -60,7 +60,7 @@ function resoudre(exclu = null, liste = ILES) {  // B·θ = P sur chaque île, a
     for (let c = 0; c < n; c++) {
       let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
       [A[c], A[p]] = [A[p], A[c]];
-      for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; if (f) for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+      const C = A[c]; for (let r = c + 1; r < n; r++) { const L = A[r], f = L[c] / C[c]; if (f) for (let k = c; k <= n; k++) L[k] -= f * C[k]; }
     }
     const th = new Float64Array(n); for (let r = n - 1; r >= 0; r--) { let v = A[r][n]; for (let k = r + 1; k < n; k++) v -= A[r][k] * th[k]; th[r] = v / A[r][r]; }
     const ang = k => (idx.has(k) ? th[idx.get(k)] : 0);

@@ -1,7 +1,7 @@
 "use strict";
 // ============================================================ outils
 const $ = s => document.querySelector(s);
-const nf = (n, d = 0) => (Number.isFinite(n) ? n : 0).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const NF = [], nf = (n, d = 0) => (NF[d] ||= new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })).format(Number.isFinite(n) ? n : 0);  // (toLocaleString refait son formateur à chaque appel)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const euros = n => (Math.abs(n) >= 1e6 ? nf(n / 1e6, 1) + ' M€' : nf(n / 1e3, 0) + ' k€');
@@ -33,7 +33,7 @@ function nouvelleGrille() {
     T.set(t.k, t); LISTE.push(t);
   }
 }
-const voisins = t => DIRS.map(([a, b]) => T.get(cle(t.q + a, t.r + b))).filter(Boolean);
+const voisins = t => (t.vs ||= DIRS.map(([a, b]) => T.get(cle(t.q + a, t.r + b))).filter(Boolean));  // (gardés : à ne pas modifier)
 const dist = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
 const coin = (t, i, k = 1) => { const a = Math.PI / 180 * (60 * i - 30); return [t.x + R * k * Math.cos(a), t.z + R * k * Math.sin(a)]; };
 function bordCommun(t, n) {
