@@ -231,11 +231,11 @@ Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*
 
 Le banc joue des campagnes complètes de 2000 à 2050 avec trois stratégies programmées (aucune IA) :
 
-- **Passif** : ne construit rien.
-- **Fossile** : gaz et charbon, au moindre coût.
-- **Bas carbone** : hydraulique, puis nucléaire, renouvelables, stockage et petits réacteurs.
+- **Passif** : ne construit rien. Il doit être révoqué dès 2001.
+- **Fossile** : courant importé, turbines et gaz, au moindre coût. Il doit survivre jusqu'en 2050, souvent endetté, sans atteindre l'objectif bas carbone.
+- **Bas carbone** : barrages et éolien, puis solaire, biomasse, batteries et petits réacteurs. Il doit gagner.
 
-Il sert à vérifier l'équilibrage après une modification.
+Il sert à vérifier l'équilibrage après une modification. Ces robots ne sont pas des joueurs parfaits : ils montrent qu'un chemin raisonnable existe sur chaque carte.
 
 **Dans le jeu** : Menu → Banc d'équilibrage.
 
@@ -265,6 +265,7 @@ Options disponibles :
 | `diffs=` | `facile`, `normal`, `difficile` |
 | `strats=` | `passif`, `fossile`, `vert` |
 | `graine=` | graine de la carte aléatoire |
+| `fin=` | année d'arrêt (2050 par défaut) : `fin=2010` pour un essai court |
 | `sortie=` | préfixe des fichiers produits |
 
 Le programme écrit `banc-resultats.json` et `banc-rapport.md`. Les résultats de référence sont dans [`banc/rapport-reference.md`](banc/rapport-reference.md).
