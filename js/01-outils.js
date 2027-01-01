@@ -1,7 +1,7 @@
 "use strict";
 // ============================================================ outils
 const $ = s => document.querySelector(s);
-const nf = (n, d = 0) => (Number.isFinite(n) ? n : 0).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const NFS = [], nf = (n, d = 0) => (NFS[d] ??= new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })).format(Number.isFinite(n) ? n : 0);  // un formateur par précision : en créer un à chaque nombre coûte cher
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const euros = n => (Math.abs(n) >= 1e6 ? nf(n / 1e6, 1) + ' M€' : nf(n / 1e3, 0) + ' k€');

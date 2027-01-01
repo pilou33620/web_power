@@ -71,7 +71,7 @@ function reparerBot(suivi) {
   for (const v of VILLES) {
     if (n >= 3) break;
     const besoin = v.tuiles.reduce((a, t) => a + QUART[t.quartier].mw * kNiv(t) * { res: 1.3, ter: .6, ind: 1, crit: 1 }[QUART[t.quartier].cat], 0) * facteurDemande() * 1.5;
-    const ls = LIGNES.filter(l => (l.a === v.centre || l.b === v.centre) && !(l.hs > S.min)), caps = ls.map(capLigne);
+    const ls = LIGNES.filter(l => (l.a === v.centre || l.b === v.centre) && !(l.hs > S.min)), caps = ls.map(l => capLigne(l));
     if (!ls.length || caps.reduce((a, c) => a + c, 0) - Math.max(...caps) < besoin || !v.servie) {
       if (S.argent < 0) financer(taillePret() * 1e6);
       const sources = [...postesB().filter(p => !p.fin && sousTension(p.t)).map(p => p.t), ...UNITES.filter(u => TYPES[u.type].mw && !u.fin && sousTension(u.t) && u.cap <= KV[kvV].cap).map(u => u.t)];
@@ -186,14 +186,14 @@ function botMois(st, suivi) {
     if (ren > pointeEstimee(0) * .5 && bat < ren * .35) construireBot('batterie');
   }
 }
-async function bancPartie(carte, diff, strat, graine) {
+async function bancPartie(carte, diff, strat, graine, fin = 2050) {  // fin : arrêt anticipé, pour les essais courts
   BANC_ON = true; S.pause = true;
   nouvellePartie(diff, carteDef(carte, graine));
   S.pause = true;
   const st = STRATS[strat], suivi = new Map(), t0 = performance.now(); let jours = 0;
   S.min = Math.ceil(S.min / 15) * 15;
   const villesKO = VILLES.filter(v => !v.servie).map(v => v.nom);
-  while (!S.fini && annee(S.min) < 2050) {
+  while (!S.fini && annee(S.min) < fin) {
     S.imb = integrer(15); S.min += 15; pas(S.min);
     for (const b of BR) if (actifB(b) || b.hs > S.min) suivi.set(b, Math.max(suivi.get(b) || 0, actifB(b) ? b.taux : 1.2));
     if (Math.abs(heure(S.min)) < .01) { jours++; if (st.rd) botPollution(); if (jours % 30 === 0) botMois(st, suivi); if (jours % 120 === 0) { bancEtat?.(`${CARTE.nom} · ${DIFF[diff].nom} · ${st.nom} · ${annee(S.min)}`); await new Promise(r => setTimeout(r, 0)); } }
