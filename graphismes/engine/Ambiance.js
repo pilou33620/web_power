@@ -157,7 +157,8 @@ export class Ambiance {
           gl_FragColor = vec4(c, 1.0); }`,
     })));
     this.envRT = null; this.envSig = new Float32Array(15); this.envV = new Float32Array(15); this.envT = 0;
-    this.ombre = { n: 0, x: NaN, z: NaN, half: 0, dir: new THREE.Vector3() }; // (le dernier calcul de l'ombre)
+    // le dernier calcul de l'ombre ; marge (part du cadre) et cos : ce dont la vue peut glisser et le soleil tourner avant OMBRE_N images sans la recalculer
+    this.ombre = { n: 0, x: NaN, z: NaN, half: 0, dir: new THREE.Vector3(), marge: 0, cos: COS_OMBRE };
     this.flash = 0;
     this.update(0);
   }
@@ -279,7 +280,8 @@ export class Ambiance {
     // l'ombre n'est recalculée que si besoin (voir OMBRE_N), ou si son cadre a bougé d'un texel ou changé de taille
     const sm = e.renderer.shadowMap, o = this.ombre;
     sm.autoUpdate = false;
-    if (!this.sun.shadow.map || ++o.n >= OMBRE_N || tx !== o.x || tz !== o.z || half !== o.half || this.sunDir.dot(o.dir) < COS_OMBRE) {
+    const m = o.marge * half, bouge = (a, b) => !(Math.abs(a - b) <= m); // (le premier calcul : o.x est NaN)
+    if (!this.sun.shadow.map || ++o.n >= OMBRE_N || bouge(tx, o.x) || bouge(tz, o.z) || bouge(half, o.half) || this.sunDir.dot(o.dir) < o.cos) {
       sm.needsUpdate = true; o.n = 0; o.x = tx; o.z = tz; o.half = half; o.dir.copy(this.sunDir);
     }
 
