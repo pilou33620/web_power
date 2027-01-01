@@ -3,11 +3,11 @@
 //  gel, tempête de sable, canicule.
 //  Effets : ombres de nuages, gouttes + éclaboussures + ronds dans l'eau, flaques, crue,
 //  grêlons qui rebondissent, feuilles emportées, moutons sur la mer, neige/grêle au sol,
-//  givre et eau qui gèle, sécheresse et ondulation de chaleur, poussière de sable,
+//  givre et eau qui gèle, herbe un peu jaunie par la canicule, poussière de sable,
 //  éclairs (nuages illuminés), arc-en-ciel après la pluie, aurores boréales la nuit.
 // ─────────────────────────────────────────────────────────────
 import * as THREE from '../three/three.module.js';
-import { U, NOISE_GLSL } from './shared.js';
+import { U, CHALEUR, NOISE_GLSL } from './shared.js';
 import { clamp } from './noise.js';
 
 const W0 = { cloud: 0.12, fog: 0.04, rain: 0, snow: 0, storm: 0, hail: 0, dust: 0, heat: 0, frost: 0, leaves: 0, wind: 0, temp: 0 };
@@ -32,15 +32,15 @@ function fallMaterial(kind) {
   const isPts = kind !== 'line';
   return new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(1, 1, 1) }, uOpacity: { value: 0 }, uScale: { value: 500 }, uSize: { value: 0.07 } }]),
-    vertexShader: `uniform float uScale, uSize;
+    vertexShader: `uniform float uScale, uSize; varying float vA;
       #include <fog_pars_vertex>
-      void main(){ vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+      void main(){ vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition; vA = ${isPts ? '1.0' : 'float(1 - gl_VertexID % 2)'}; // (un trait s'efface vers le haut)
         ${isPts ? 'gl_PointSize = clamp(uSize * uScale / -mvPosition.z, 1.5, 14.0);' : ''}
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform vec3 uColor; uniform float uOpacity;
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vA;
       #include <fog_pars_fragment>
-      void main(){ float a = uOpacity;
+      void main(){ float a = uOpacity * vA;
         ${isPts ? 'float d = length(gl_PointCoord - 0.5); a *= smoothstep(0.5, 0.2, d);' : ''}
         if (a < 0.01) discard;
         gl_FragColor = vec4(uColor, a);
@@ -75,7 +75,7 @@ export class Weather {
     this.current = 'clair';
     this.auto = false;
     this.aurora = true;
-    this.windBase = 0.4;
+    this.windBase = 0.4; this.crue = 0.24; // (de combien l'eau monte sous une grosse pluie)
     this.s = { ...W0, wind: 0.4, windDir: 0.6, rainbow: 0, aurora: 0, level: 0, ice: 0 };
     this.nextChange = 60; this.nextBolt = 3; this.rainFor = 0; this.rainbowT = 0;
     const sc = engine.scene;
@@ -84,8 +84,8 @@ export class Weather {
     this.hail = new Fall(sc, 1600, 'pts', 0.055);
     this.dust = new Fall(sc, 1800, 'line');
     // Éclair
-    this.boltMat = new THREE.LineBasicMaterial({ color: new THREE.Color(7, 7, 9), transparent: true, opacity: 1 });
-    this.bolt = new THREE.Line(new THREE.BufferGeometry(), this.boltMat);
+    this.boltMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    this.bolt = new THREE.Mesh(new THREE.BufferGeometry(), this.boltMat); this.bolt.renderOrder = 8; this.bolt.userData.noAO = true;
     this.bolt.visible = false; this.bolt.frustumCulled = false;
     sc.add(this.bolt);
     this._makeRainbow();
@@ -157,14 +157,21 @@ export class Weather {
     const a = Math.random() * 6.28, r = Math.random() * rig.dist * 0.5;
     const x = x0 ?? rig.target.x + Math.cos(a) * r, z = z0 ?? rig.target.z + Math.sin(a) * r;
     const groundY = y0 ?? Math.max(grid?.at(x, z)?.h ?? 0, 0);
-    const pts = []; const px = x + (Math.random() - 0.5) * 4, pz = z + (Math.random() - 0.5) * 4;
+    const pts = [], traits = [[pts, 1]], cam = this.e.camera.position, V = (x, y, z) => new THREE.Vector3(x, y, z); const px = x + (Math.random() - 0.5) * 4, pz = z + (Math.random() - 0.5) * 4;
     const top = 26, steps = 22;
     for (let i = 0; i <= steps; i++) {
       const k = i / steps;
       pts.push(new THREE.Vector3(px + (x - px) * k + (Math.random() - 0.5) * 1.2 * (1 - k), top + (groundY - top) * k, pz + (z - pz) * k + (Math.random() - 0.5) * 1.2 * (1 - k)));
     }
+    for (let b = 0; b < 6; b++) { // (des branches, de plus en plus fines, qui n'atteignent pas le sol)
+      const i = 5 + Math.floor(Math.random() * 13), L = [pts[i]], an = Math.random() * 6.28, n = 3 + Math.floor(Math.random() * 5); for (let k = 0; k < n; k++) { const p = L.at(-1), l = 0.75 - k * 0.07; L.push(V(p.x + Math.cos(an) * l * Math.random() * 1.5, Math.max(groundY + 0.3, p.y - l * (0.4 + Math.random() * 0.9)), p.z + Math.sin(an) * l * Math.random() * 1.5)); } traits.push([L, 0.45]);
+    }
+    const P = [], K = [], A = V(), B = V(), T = V(), ruban = (L, w, c) => { // (face à la caméra : vif au milieu, éteint aux bords)
+      for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], f = (k) => 1 - 0.55 * k / L.length; T.subVectors(q, p); A.crossVectors(T, B.subVectors(cam, p)).normalize(); const u = A.clone().multiplyScalar(p.distanceTo(cam) * w * f(i - 1)), v = A.clone().multiplyScalar(q.distanceTo(cam) * w * f(i));
+        for (const s of [-1, 1]) for (const [o, d, m] of [[p, u, s], [p, u, 0], [q, v, 0], [p, u, s], [q, v, 0], [q, v, s]]) { P.push(o.x + d.x * m, o.y + d.y * m, o.z + d.z * m); for (const x of c) K.push(m ? 0 : x); } } };
+    for (const [L, k] of traits) { ruban(L, 0.016 * k, [0.35 * k, 0.45 * k, 1.1 * k]); ruban(L, 0.0028 * Math.sqrt(k), [7 * k, 7.4 * k, 9 * k]); }
     this.bolt.geometry.dispose();
-    this.bolt.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    this.bolt.geometry = new THREE.BufferGeometry(); this.bolt.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); this.bolt.geometry.setAttribute('color', new THREE.Float32BufferAttribute(K, 3));
     this.bolt.visible = true; this.boltLife = 0.28;
     if (this.e.ambiance) this.e.ambiance.flash = 1;
     if (this.e.particles) for (let k = 0; k < 14; k++) this.e.particles.emit('ember', x, groundY + 0.1, z);
@@ -188,16 +195,16 @@ export class Weather {
     else U.uSnow.value = Math.max(0, U.uSnow.value - dt * melt);
     const wetting = Math.max(s.rain, s.hail * 0.6);
     U.uWet.value = clamp(U.uWet.value + (wetting > 0.3 ? dt * 0.2 * wetting : -dt * (0.04 + s.heat * 0.08)), 0, 1);
-    U.uDry.value = clamp(U.uDry.value + (s.heat > 0.5 ? dt * 0.03 : -dt * (0.015 + s.rain * 0.06)), 0, 1);
+    U.uDry.value = s.heat > 0.5 ? Math.min(CHALEUR, U.uDry.value + dt * 0.03) : Math.max(0, U.uDry.value - dt * (0.015 + s.rain * 0.06));
     const frostT = Math.max(s.frost, s.snow * 0.45);
     U.uFrost.value += (frostT - U.uFrost.value) * (1 - Math.exp(-dt * 0.12));
     s.ice += (Math.max(s.frost, s.snow * 0.75) - s.ice) * (1 - Math.exp(-dt * 0.08));
-    const levelT = s.rain > 0.5 ? 0.24 * s.rain : s.heat > 0.5 ? -0.09 : 0;
+    const levelT = s.rain > 0.5 ? this.crue * s.rain : s.heat > 0.5 ? -0.09 * CHALEUR : 0;
     s.level += clamp(levelT - s.level, -dt * 0.01, dt * 0.008);
     e.waterLevel = s.level;
     if (e.terrain?.water) e.terrain.water.position.y = s.level;
     const wu = e.terrain?.waterUniforms;
-    if (wu) { wu.uRain.value = s.rain; wu.uFlood.value = clamp(s.level / 0.12, 0, 1); wu.uIce.value = s.ice; wu.uFlecks.value = 0.2 + s.wind * 1.3; }
+    if (wu) { wu.uRain.value = s.rain; wu.uFlood.value = clamp(s.level / this.crue * 2, 0, 1); wu.uIce.value = s.ice; wu.uFlecks.value = 0.2 + s.wind * 1.3; }
     U.uWind.value = s.wind;
 
     // ── Ombres de nuages qui défilent avec le vent
@@ -238,7 +245,7 @@ export class Weather {
         const sx = R.seed[i * 3], sz = R.seed[i * 3 + 2];
         const y = wrap(R.seed[i * 3 + 1] * H - t * sp * (0.9 + sx * 0.2), H);
         const x = cx + wrap(sx * L2 + (H - y) * wx * slant / sp, L2) - B, z = cz + wrap(sz * L2 + (H - y) * wz * slant / sp, L2) - B;
-        const L = 0.45;
+        const L = 0.34;
         R.pos.set([x, y, z, x - wx * slant / sp * L, y + L, z - wz * slant / sp * L], i * 6);
       }
       R.done();
@@ -286,7 +293,7 @@ export class Weather {
       }
       D.done();
       D.mat.uniforms.uOpacity.value = s.dust * 0.4; D.mat.uniforms.uColor.value.setHex(0xe8c08a).multiplyScalar(0.55 + (1 - night) * 0.5);
-      for (let q = 0; q < 2; q++) if (P && Math.random() < s.dust * 0.9) { const x = cx + (Math.random() * 2 - 1) * B, z = cz + (Math.random() * 2 - 1) * B; P.emit('dust', x, this.groundY(x, z) + 0.3, z); }
+      for (let q = 0; q < 2; q++) if (P && Math.random() < s.dust * 54 * dt) { const x = cx + (Math.random() * 2 - 1) * B, z = cz + (Math.random() * 2 - 1) * B; P.emit('dust', x, this.groundY(x, z) + 0.3, z); }
     }
     // Tempête : feuilles arrachées aux zones boisées
     if (P && s.leaves > 0.1) {
@@ -304,8 +311,8 @@ export class Weather {
     this.rainbowT = Math.max(0, this.rainbowT - dt);
     const rbT = this.rainbowT > 0 && night < 0.35 && s.cloud < 0.65 ? 1 : 0;
     s.rainbow += (rbT - s.rainbow) * (1 - Math.exp(-dt * 0.5));
-    this.rbU.uAlpha.value = s.rainbow;
-    this.rainbowMesh.visible = s.rainbow > 0.01;
+    this.rbU.uAlpha.value = s.rainbow * THREE.MathUtils.smoothstep(rig.dist, 16, 28); // (de près, il se dessinerait sur la ville)
+    this.rainbowMesh.visible = this.rbU.uAlpha.value > 0.01;
     // ── Aurores : nuits claires
     const auT = this.aurora && night > 0.55 && s.cloud < 0.45 && s.dust < 0.3 ? 1 : 0;
     s.aurora += (auT - s.aurora) * (1 - Math.exp(-dt * 0.4));

@@ -106,6 +106,7 @@ html[data-format="portrait"] .guide { bottom: auto; top: 60px; }
 .encart h3 { margin: 0; font-family: var(--titre); font-weight: 600; font-size: 17px; }
 .encart p { margin: 0; font-size: 13px; color: var(--pale); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.niveaux { display: inline-flex; gap: 3px; margin-left: 4px; } .niveaux i { width: 10px; height: 10px; border-radius: 3px; border: 2px solid var(--bord); background: var(--fond3); } .niveaux i.plein { background: var(--or); }
 .chip { padding: 2px 8px; border-radius: 10px; border: 2px solid var(--bord); font-size: 12px; font-weight: 800; background: var(--fond3); white-space: nowrap; }
 .chip.or { background: var(--or); color: var(--trait); } .chip.vert { background: var(--vert); color: var(--trait); } .chip.rouge { background: var(--rouge); color: var(--trait); }
 .etapes { display: flex; gap: 4px; margin-top: 4px; }

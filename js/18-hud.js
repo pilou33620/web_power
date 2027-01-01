@@ -50,7 +50,7 @@ function texteEtiEau(u) {  // [texte, alerte]
 }
 function texteEtiDec(u) {  // [texte, alerte]
   if (u.panne > S.min) return ['Incendie', true];
-  if (u.type === 'decharge') { const r = (u.rempli || 0) / TYPES.decharge.volume; return [`${pc(r)} pleine`, r > .9]; }
+  if (u.type === 'decharge') { const r = (u.rempli || 0) / capVol(u); return [`${pc(r)} pleine`, r > .9]; }
   if (u.type === 'decheterie') return [`${nf(VILLES.reduce((s, v) => s + (v.versDech || 0), 0), 1)} t/j`, false];
   if (u.type === 'garage') return [`${S.dec.camions} camions`, S.dec.usure > .6];
   if (u.type === 'quai') return ['Transfert', false];
@@ -59,7 +59,7 @@ function texteEtiDec(u) {  // [texte, alerte]
 }
 function placerEtiquettes() {
   const s = clamp(240 / distc, .7, 1.15), proche = distc < 430;
-  for (const v of VILLES) { if (!v.el) continue; ecran(v.centre.x, v.centre.top + 19, v.centre.z); v.el.style.transform = `translate(${VA.x}px, ${VA.y}px) translate(-50%, -100%) scale(${s})`; v.el.style.display = VA.z < 1 ? '' : 'none'; }
+  for (const v of VILLES) { if (!v.el) continue; ecran(v.centre.x, v.centre.top + 15, v.centre.z); v.el.style.transform = `translate(${VA.x}px, ${VA.y}px) translate(-50%, -100%) scale(${s})`; v.el.style.display = VA.z < 1 ? '' : 'none'; }
   for (const u of UNITES) { if (!u.eti) continue; ecran(u.t.x, Math.max(u.t.top, 0) + 17, u.t.z); u.eti.style.display = proche && VA.z < 1 && reseauU(u) === vue ? '' : 'none'; u.eti.style.transform = `translate(${VA.x}px, ${VA.y}px) translate(-50%, -100%)`; }
 }
 const mini = $('#mini'), mctx = mini.getContext('2d'), fondMini = document.createElement('canvas'); fondMini.width = mini.width; fondMini.height = mini.height;

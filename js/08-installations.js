@@ -34,58 +34,45 @@ function etatInitial(diff) {
 const unite = id => (id === 'imp' ? IMP : UNITES.find(u => u.id === id));
 const coutType = ty => TYPES[ty].capex * (ty === 'nucleaire' && rd('epr') ? .8 : ty === 'batterie' && rd('sodium') ? .7 : 1);
 const delaiType = ty => Math.max(1, TYPES[ty].delai - (ty === 'nucleaire' && rd('epr') ? 24 : 0));
-function rotPour(t, type) {
-  if (type === 'barrage' || type === 'fil') { const i = RIV.indexOf(t), a = RIV[i - 1] || t, b = RIV[i + 1] || t.versMer || t; return Math.atan2(-(b.z - a.z), b.x - a.x); }
-  if (['eolien', 'solaire', 'offshore', 'frontiere'].includes(type)) return 0;
-  if (['prise', 'step', 'dessal'].includes(type)) { const n = voisins(t).find(n => n.riviere !== undefined) || voisins(t).find(n => n.t === 'cote' || n.t === 'mer'); if (n) return Math.atan2(-(n.z - t.z), n.x - t.x); }
-  return (hache(t.q, t.r, 4) * 6 | 0) * Math.PI / 3;
+// ------------------------------------------------------------ niveaux : une installation est un quartier, du niveau 1 au niveau 3 ; sa capacité suit son niveau
+const NIV_MAX = 3, nU = u => u.niveau || 1;
+const coutNiveau = u => coutType(u.type) * .85, delaiNiveau = u => Math.max(1, Math.round(delaiType(u.type) * .6));  // le terrain, les accès et le raccordement existent déjà
+function raisonNiveau(u) {
+  if (u.type === 'frontiere' || nU(u) >= NIV_MAX) return 'Niveau maximal atteint.';
+  if (u.fin || u.agr) return 'Des travaux sont déjà en cours.';
+  return dispoType(u.type) ? null : 'Technologie dépassée : on n’en construit plus.';
 }
-function modele(t, type, mat = MAT, u = null) {
-  semer(t); MODERNES.semer(t); const L = lot(), ex = { rotors: [], fum: [], pieces: [], reflets: [] };
-  BAT[type](L, ex, t);
-  const grp = fige(L, scene, mat);
-  grp.position.set(t.x, type === 'barrage' ? t.top - 1 : TYPES[type].eau ? MER_Y : t.top, t.z); grp.rotation.y = rotPour(t, type);
-  pieces(grp, ex, mat, mat === MAT);
-  if (mat === MAT && ex.reflets.length) MOTEUR.reflets(grp, ex.reflets);  // l'éclat du soleil sur les panneaux solaires  // en travaux (CHANT), elles restent immobiles et transparentes
-  for (const r of ex.rotors) {
-    const rg = rotor(); rg.position.set(...r);
-    if (mat !== MAT) rg.traverse(o => { if (o.isMesh) { if (o.material === CONT) o.visible = false; else o.material = mat; } });
-    grp.add(rg); if (u) ROTORS.push({ g: rg, v: .5 + t.vent * .13, u });
-  }
-  if (u) for (const f of ex.fum) FUMEES.push({ p: new THREE.Vector3(f[0], f[1], f[2]).applyAxisAngle(AXEY, grp.rotation.y).add(grp.position), vap: f[3], tic: rnd() * 2, u });
-  return grp;
+/** Agrandit l'installation d'un niveau ; elle continue de tourner pendant les travaux. */
+function agrandir(u) {
+  const r = raisonNiveau(u); if (r) return r;
+  const c = coutNiveau(u) * 1e6; S.argent -= c; S.an.capex += c; u.agrD = S.min; u.agr = S.min + delaiNiveau(u) * MOIS_MIN;
+  log(`${u.nom} : travaux du niveau ${nU(u) + 1} (${nf(c / 1e6, 1)} M€, ${delaiNiveau(u)} mois).`, 'bon'); return null;
 }
+function finirNiveau(u) {
+  u.agr = 0; u.niveau = nU(u) + 1; u.cap = TYPES[u.type].mw * u.niveau; if (estEauU(u) || CHALEUR[u.type]) EAU_SALE = true;
+  dessinerUnite(u, true); majAcceptation(); routesSale = true;
+  log(`${u.nom} passe au niveau ${u.niveau}${capU(u) ? ` (${capU(u)})` : ''}.`, 'bon'); toast(`${u.nom} : niveau ${u.niveau}.`, 'ok');
+}
+/** La capacité d'une installation, à son niveau, en texte. */
+const capU = u => { const ty = TYPES[u.type]; return ty.r ? capTexte(ty, nU(u)) : u.cap ? `${nf(u.cap)} MW` : u.type === 'poste' ? `${nf(500 * nU(u))} MVA` : ''; };
 function nomUnite(type, t) { const n = lieu(t); return `${TYPES[type].court} ${/^[aeiouéèh]/i.test(n) ? 'd’' : 'de '}${n}`.replace('de le ', 'du ').replace('de les ', 'des '); }
-function creerUnite(t, type, { immediat = false, nom = null, fin = 0 } = {}) {
+function creerUnite(t, type, { immediat = false, nom = null, fin = 0, niveau = 1, amelio = null } = {}) {
   const ty = TYPES[type];
-  const u = { id: 'u' + (++uid), type, t, nom: nom || nomUnite(type, t), cap: ty.mw, p: 0, c: 0, dispo: true, panne: 0, fin: immediat ? 0 : fin, soc: ty.stock && !ty.r ? .7 : ty.mwh ? .5 : 0, mode: 'auto', debut: S.min };
+  const u = { id: 'u' + (++uid), type, t, nom: nom || nomUnite(type, t), niveau, amelio, cap: ty.mw * niveau, p: 0, c: 0, dispo: true, panne: 0, fin: immediat ? 0 : fin, soc: ty.stock && !ty.r ? .7 : ty.mwh ? .5 : 0, mode: 'auto', debut: S.min };
   if (ty.r === 'eau') { u.niv = .8; if (type === 'potab') u.etapes = ['sable']; EAU_SALE = true; }
   if (type === 'decharge') u.rempli = 0;
   if (CHALEUR[type]) EAU_SALE = true;  // une source de chaleur change les réseaux de chaleur
-  t.occ = u; UNITES.push(u); retirerFerme(t); routesSale = true;
+  retirerFerme(t); t.occ = u; UNITES.push(u); routesSale = true;
   dessinerUnite(u, !immediat);
   return u;
 }
-function dessinerUnite(u, anim) {
-  jeter(u.grp); jeter(u.grue);
-  ROTORS.splice(0, ROTORS.length, ...ROTORS.filter(r => r.u !== u)); FUMEES.splice(0, FUMEES.length, ...FUMEES.filter(f => f.u !== u));
-  if (u.fin) { u.grp = modele(u.t, u.type, CHANT); poserChantier(u); if (anim) pop(u.grue); }
-  else { u.grp = modele(u.t, u.type, MAT, u); u.grue = null; if (anim) pop(u.grp); }
-  stylerU(u);
-}
-// le chantier vivant de la bibliothèque : échafaudages, ouvriers, grue dont le mât monte avec l'avancement (refait par paliers, 24-ciel.js)
-function poserChantier(u) {
-  jeter(u.grue); const av = avancement(u), L = lot(), ex = { pieces: [] };
-  MOTEUR.chantierVivant(av, { w: 9, d: 8 })(L, ex);
-  u.grue = fige(L); u.grue.position.set(u.t.x, u.t.top, u.t.z); u.grue.userData.palier = Math.round(av * 5); pieces(u.grue, ex);
-  if (u.grp) u.grp.scale.y = Math.max(.12, u.grue.userData.palier / 5);  // le bâtiment monte étage par étage sous l'échafaudage
-}
-function retirerFerme(t) { if (t.grpF) { jeter(t.grpF); t.grpF = null; } t.ferme = null; }
+function dessinerUnite(u, anim) { poserQ(u.t, Q_INST(u.type), { niv: nU(u), chantier: !!u.fin, specs: u.amelio || [], anim }); stylerU(u); }
+function retirerFerme(t) { if (t.ferme) { t.ferme = null; retirerQ(t); } }
 function terminer(u) {
   u.fin = 0; dessinerUnite(u, true);
   if (TYPES[u.type].f && !TYPES[u.type].fatal && u.type !== 'batterie') insererOrdre(u);
   if (estEauU(u)) { EAU_SALE = true; if (TYPES[u.type].role === 'epuration') { const n = voisins(u.t).find(x => x.riviere !== undefined) || voisins(u.t).find(x => x.t === 'cote'); if (n) { ajouteArete(u.t, n, 'rejet'); dessinerEau(); } } }
-  log(`${u.nom} mise en service (${TYPES[u.type].r ? capTexte(TYPES[u.type]) : nf(u.cap) + ' MW'}).`, 'bon'); toast(`${u.nom} est en service.`, 'ok');
+  log(`${u.nom} mise en service (${capU(u) || TYPES[u.type].court}).`, 'bon'); toast(`${u.nom} est en service.`, 'ok');
   majAcceptation(); dessinerMini();
 }
 function insererOrdre(u) { if (S.ordre.includes(u.id)) return; S.ordre.push(u.id); trierOrdre(); }
@@ -100,10 +87,9 @@ function trierOrdre() { S.ordre.sort((a, b) => coutMarginal(unite(a)) - coutMarg
 function demolir(u) {
   const ls = LIGNES.filter(l => l.a === u.t || l.b === u.t), garder = u.type !== 'poste' && ls.length >= 2;  // le poste de la centrale reste en place
   if (!garder) for (const l of ls) demolirLigne(l, true);
-  jeter(u.grp); jeter(u.grue); jeter(u.halo); u.eti?.remove(); if (estEauU(u) || CHALEUR[u.type]) EAU_SALE = true; if (u.reut) retirerReut(u);
-  ROTORS.splice(0, ROTORS.length, ...ROTORS.filter(r => r.u !== u)); FUMEES.splice(0, FUMEES.length, ...FUMEES.filter(f => f.u !== u));
+  retirerQ(u.t); jeter(u.halo); u.eti?.remove(); if (estEauU(u) || CHALEUR[u.type]) EAU_SALE = true; if (u.reut) retirerReut(u);
   UNITES.splice(UNITES.indexOf(u), 1); S.ordre = S.ordre.filter(id => id !== u.id); u.t.occ = null; routesSale = true;
-  if (garder) { creerUnite(u.t, 'poste', { immediat: true, nom: `Poste ${/^[aeiouéèh]/i.test(lieu(u.t)) ? 'd’' : 'de '}${lieu(u.t)}`.replace('de le ', 'du ').replace('de les ', 'des ') }); log(`Le poste électrique de ${u.nom} est conservé : ses ${ls.length} lignes restent en service.`); }
+  if (garder) { creerUnite(u.t, 'poste', { immediat: true, niveau: nU(u), nom: `Poste ${/^[aeiouéèh]/i.test(lieu(u.t)) ? 'd’' : 'de '}${lieu(u.t)}`.replace('de le ', 'du ').replace('de les ', 'des ') }); log(`Le poste électrique de ${u.nom} est conservé : ses ${ls.length} lignes restent en service.`); }
   majAcceptation(); dessinerMini();
 }
 function raison(t, type) {
@@ -122,7 +108,9 @@ function raison(t, type) {
   if (!ty.ok(t)) return ty.non;
   return null;
 }
-// améliorations : chaque bâtiment a ses malus (fumées, odeurs, jus de décharge, boues…) ; une recherche débloque l'équipement qui les réduit
+// spécialités : chaque installation en choisit deux ; les unes réduisent son malus (fumées, odeurs, jus de décharge, boues…), les autres la font mieux tourner.
+// Chacune ajoute son annexe au quartier (graphismes/modeles/services.js).
+const SPEC_MAX = 2, TOUS_SAUF_POSTE = Object.keys(TYPES).filter(k => !['poste', 'frontiere'].includes(k));
 const AMELIO = {
   filtres: { nom: 'Dépoussiéreurs et désulfuration', pour: ['charbonG'], rd: 'desulfu', cout: u => TYPES[u.type].capex * .15, malus: 'Fumées noires : riverains gênés, malus du charbon sur la satisfaction', effet: 'Plus de gêne des riverains ni de malus du charbon' },
   lownox: { nom: 'Brûleurs bas NOx', pour: ['gaz', 'tac'], rd: 'lownox', cout: u => TYPES[u.type].capex * .05, malus: 'Oxydes d’azote : riverains gênés', effet: 'Les riverains ne sont plus gênés' },
@@ -133,13 +121,18 @@ const AMELIO = {
   fumees: { nom: 'Traitement des fumées', pour: ['incin'], rd: 'fumees', cout: () => 10, malus: 'Fumées : riverains gênés', effet: 'Gêne des riverains −60 %' },
   secours: { nom: 'Groupe électrogène de secours', pour: SECOURS, an: 1930, cout: u => (estDecU(u) ? .8 : .4), malus: 'S’arrête quand la ville voisine est privée d’électricité (coupure en cascade)', effet: 'Continue de tourner pendant les coupures' },
   ferme: { nom: 'Bâtiment fermé et traitement de l’air', pour: ['compost', 'metha'], an: 1995, cout: () => 1, malus: 'Odeurs : riverains gênés', effet: 'Gêne des riverains −70 %' },
+  batteries: { nom: 'Batteries sur place', pour: ['eolien', 'solaire', 'offshore', 'fil', 'poste'], an: 2012, rd: 'li', cout: u => TYPES[u.type].capex * .12, effet: '+10 % de production (poste : +10 % de capacité)' },
+  atelier: { nom: 'Atelier de maintenance', pour: [...TOUS_SAUF_POSTE, 'poste'], cout: u => TYPES[u.type].capex * .05, effet: 'Pannes et surcharges deux fois plus rares, durée de vie +50 %' },
+  panneaux: { nom: 'Panneaux solaires', pour: TOUS_SAUF_POSTE.filter(k => k !== 'solaire'), an: 2006, cout: u => TYPES[u.type].capex * .04, effet: 'Frais de fonctionnement −25 %' },
 };
+const kOpex = u => (amel(u, 'panneaux') ? .75 : 1) * nU(u), kProd = u => (amel(u, 'batteries') ? 1.1 : 1), kPanne = u => (amel(u, 'atelier') ? .5 : 1);
 const amel = (u, k) => !!u.amelio?.includes(k);
 const amelDispo = k => annee(S.min) >= (AMELIO[k].an || 0) && (!AMELIO[k].rd || rd(AMELIO[k].rd));
 const amelPour = u => Object.keys(AMELIO).filter(k => AMELIO[k].pour.includes(u.type));
 function ameliorer(u, k) {
-  const A = AMELIO[k]; if (!A || !A.pour.includes(u.type) || amel(u, k) || !amelDispo(k) || u.fin) return 'Amélioration indisponible.';
+  const A = AMELIO[k]; if (!A || !A.pour.includes(u.type) || amel(u, k) || !amelDispo(k) || u.fin) return 'Spécialité indisponible.';
+  if ((u.amelio?.length || 0) >= SPEC_MAX) return `Deux spécialités au plus par installation.`;
   const c = A.cout(u) * 1e6; S.argent -= c; S.an.capex += c; (u.amelio = u.amelio || []).push(k);
-  log(`${u.nom} : ${A.nom.toLowerCase()} (${nf(c / 1e6, 1)} M€). ${A.effet}.`, 'bon'); majAcceptation(); return null;
+  log(`${u.nom} : ${A.nom.toLowerCase()} (${nf(c / 1e6, 1)} M€). ${A.effet}.`, 'bon'); dessinerUnite(u, true); majAcceptation(); return null;
 }
 const recours = t => (annee(S.min) < 1970 ? 0 : t.accept < 20 ? 2 : t.accept < 35 ? 1 : 0);  // les recours des riverains apparaissent dans les années 1970

@@ -10,7 +10,7 @@ function dispatch(m) {
   for (const u of UNITES) { u.c = 0; if (actifU(u) && TYPES[u.type].fatal) { u.c = fatale(u, w, s); reste -= u.c; } }
   // batteries : charge la nuit ou quand il y a du surplus, décharge à la pointe du soir
   for (const u of UNITES) if (u.type === 'batterie' && actifU(u)) {
-    const mwh = TYPES.batterie.mwh * (rd('b4h') ? 2 : 1), mode = u.mode === 'auto' ? (reste < 0 || h < 5.5 ? 'charge' : h >= 17 && h < 22 ? 'decharge' : 'arret') : u.mode;
+    const mwh = TYPES.batterie.mwh * nU(u) * (rd('b4h') ? 2 : 1), mode = u.mode === 'auto' ? (reste < 0 || h < 5.5 ? 'charge' : h >= 17 && h < 22 ? 'decharge' : 'arret') : u.mode;
     u.c = mode === 'charge' && u.soc < .98 ? -Math.min(u.cap, reste < 0 ? -reste : u.cap * .5) : mode === 'decharge' && u.soc > .03 ? Math.min(u.cap, Math.max(0, reste)) : 0;
     u.mwh = mwh; reste -= u.c;
   }
@@ -41,9 +41,9 @@ const PROD = () => UNITES.reduce((a, u) => a + (actifU(u) ? u.p : 0), 0) + IMP.p
 function integrer(dm) {
   for (const u of [...UNITES, IMP]) {
     if (!actifU(u) || (u !== IMP && !TYPES[u.type].mw)) { u.p = 0; continue; }
-    const r = (u === IMP ? 50 : TYPES[u.type].ramp) * dm; u.p += clamp(u.c - u.p, -r, r);
+    const r = (u === IMP ? 50 : TYPES[u.type].ramp * nU(u)) * dm; u.p += clamp(u.c - u.p, -r, r);
     if (u.type === 'batterie') u.soc = clamp(u.soc - (u.p > 0 ? u.p / .92 : u.p * .92) * dm / 60 / (u.mwh || 200), 0, 1);
-    if (u.type === 'barrage') u.soc = clamp(u.soc + (85 * meteo(S.min).debit - u.p) * dm / 60 / TYPES.barrage.stock, 0, 1);
+    if (u.type === 'barrage') u.soc = clamp(u.soc + (debitBarrage(u) * meteo(S.min).debit - u.p) * dm / 60 / (TYPES.barrage.stock * nU(u)), 0, 1);
   }
   S.charge = VILLES.reduce((a, v) => a + (v.charge || 0), 0); reseau();
   return PROD() - S.charge - S.pertes;

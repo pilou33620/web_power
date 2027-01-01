@@ -8,7 +8,7 @@ function anneau(k1, k2, col, op) {
   m.visible = false; m.renderOrder = 3; scene.add(m); return m;
 }
 const survolR = anneau(.95, .8, 0xffffff, .9), selR = anneau(.97, .78, 0xffc94d, 1), depR = anneau(.97, .78, 0x7be08a, 1);
-const surf = t => Math.max(t.top, -.6) + .35;
+const surf = t => Math.max(t.top, 0) + (t.ville || t.occ || t.ferme ? .75 : .45);  // juste au-dessus du sol, trottoir des quartiers compris
 function placeAnneau(m, t) { m.visible = !!t; if (t) m.position.set(t.x, surf(t), t.z); }
 let FRONT = null;
 function dessinerFrontieres() {
@@ -43,24 +43,10 @@ function majLentille() {
     if (mode === 'ligne' || TRACES[mode]) { vis = !!apercu && apercu.includes(t); CC.setHex(mode === 'ligne' ? 0xffe27a : 0x7cc4ff); }
     else if (mode) { vis = !t.brume && (!estEau(t) || TYPES[mode].eau); const r = raison(t, mode); if (r) CC.setHex(0x0c0f0b); else { CA.setHex(RAMPES.bon[0]); CB.setHex(RAMPES.bon[1]); CC.lerpColors(CA, CB, .15 + .85 * valeur(t, k)); } }
     else if (RAMPES[k]) { vis = !t.brume && !estEau(t) && (k !== 'bacs' || !!t.ville) && (k !== 'nuis' || nuisHex(t) > .3); const [a, b] = RAMPES[k]; CA.setHex(a); CB.setHex(b); CC.lerpColors(CA, CB, clamp(valeur(t, k), 0, 1)); }
-    MD.makeScale(vis ? 1 : 0, 1, vis ? 1 : 0).setPosition(t.x, surf(t) - .2 + (k === 'bacs' && t.ville ? .35 : 0), t.z);  // au-dessus du sol des quartiers
+    MD.makeScale(vis ? 1 : 0, 1, vis ? 1 : 0).setPosition(t.x, surf(t) - .1, t.z);
     LENT.setMatrixAt(i, MD); LENT.setColorAt(i, CC);
   });
   LENT.instanceMatrix.needsUpdate = true; LENT.instanceColor.needsUpdate = true; majVetuste();
 }
 const coulTaux = b => (b.fin ? '#8d8f96' : b.hs > S.min ? '#6b6f68' : b.taux > 1 ? '#ff5a4a' : b.taux > .8 ? '#ffc94d' : '#7be08a');
-function couleurCables() { for (const l of LIGNES) if (l.cables && !l.fin) (l.cables.userData.m0 || l.cables.material).color.set(S.lentille === 'charge' && !mode ? coulTaux(l) : l.hs > S.min ? '#8a3a30' : '#2d2621'); }
-
-// ============================================================ fumées
-const CHARBON = new Set(['charbonG']), NUCLEAIRE = new Set(['nucleaire', 'smr']);
-// les bouffées du moteur (vie.js), qui dérivent avec le vent ; seuls les ouvrages en marche fument
-function animFumees(dt) {
-  for (const f of FUMEES) {
-    const marche = f.u ? (estDecU(f.u) ? enService(f.u) && f.u.q > 1 : actifU(f.u) && f.u.p > 1) : true; if (!marche) continue;
-    // les tours de refroidissement : un panache de vapeur continu, à la mesure de la puissance du réacteur
-    if (f.vap && f.u && NUCLEAIRE.has(f.u.type)) { const p = versMoteur(f.p.x, f.p.y, f.p.z); MOTEUR.panache(f, p.x, p.y, p.z, { force: f.u.p / f.u.cap }); continue; }
-    // le charbon fume plus noir et plus épais
-    const charbon = f.u && CHARBON.has(f.u.type);
-    f.tic -= dt; if (f.tic <= 0) { f.tic = f.vap ? .55 : charbon ? .4 : .7; const p = versMoteur(f.p.x, f.p.y, f.p.z); MOTEUR.bouffee(p.x, p.y, p.z, f.vap ? 'blanche' : 'noire', charbon && !f.vap ? 1.9 : undefined); }
-  }
-}
+function couleurCables() { for (const l of LIGNES) if (!l.fin) { const c = S.lentille === 'charge' && !mode ? coulTaux(l) : l.hs > S.min ? '#8a3a30' : vue === 'elec' ? '#ffd76a' : '#2f363d'; if (c !== l.teinte) { l.teinte = c; teindre(l, c); } } }

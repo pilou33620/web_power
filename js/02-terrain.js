@@ -1,11 +1,11 @@
 "use strict";
 // ============================================================ terrain et cartes
-// (h : le dessus de la case, en unités du jeu ; montagne : celui du moteur, plateau.MONTAGNE × 10)
+// (le dessus de chaque case, t.top, vient du relief du moteur : 03-plateau.js)
 const TERR = {
-  mer: { nom: 'Mer', col: 0x1d5a86, h: -5.5, eau: true }, cote: { nom: 'Côte', col: 0xe6d49a, h: -2.4, eau: true }, lac: { nom: 'Lac de retenue', col: 0xd2c88f, h: -2.4, eau: true },
-  prairie: { nom: 'Prairie', col: 0x84c450, h: 0 }, plaine: { nom: 'Plaine cultivée', col: 0xc9c65c, h: 0 }, foret: { nom: 'Forêt', col: 0x5d9b3a, h: .2 },
-  colline: { nom: 'Collines', col: 0xa2b65a, h: 2.6 }, montagne: { nom: 'Montagne', col: 0x8f8879, h: 9.7 }, ville: { nom: 'Ville', col: 0xd3c7a6, h: 0 },
-  brume: { nom: 'Terres inexplorées', col: 0xdcc79a, h: .9 },
+  mer: { nom: 'Mer', col: 0x1d5a86, eau: true }, cote: { nom: 'Côte', col: 0xe6d49a, eau: true }, lac: { nom: 'Lac de retenue', col: 0xd2c88f, eau: true },
+  prairie: { nom: 'Prairie', col: 0x84c450 }, plaine: { nom: 'Plaine cultivée', col: 0xc9c65c }, foret: { nom: 'Forêt', col: 0x5d9b3a },
+  colline: { nom: 'Collines', col: 0xa2b65a }, montagne: { nom: 'Montagne', col: 0x8f8879 }, ville: { nom: 'Ville', col: 0xd3c7a6 },
+  brume: { nom: 'Terres inexplorées', col: 0xdcc79a },
 };
 const estEau = t => TERR[t.t].eau;
 // Relief : e = amp·bruit + gu·u + gv·v + base − ile·(distance au centre). Les proportions de mer, collines, montagnes, forêts et plaines
@@ -92,7 +92,7 @@ function genererTerrain(def) {
     if (cote === 'auto') cote = Object.keys(bords).sort((a, b) => LISTE.filter(x => ok(x) && bords[b](x) < 5).length - LISTE.filter(x => ok(x) && bords[a](x) < 5).length)[0];
     FRONT_T = LISTE.filter(x => ok(x) && (def.abs ? x.row > ROWS * .4 && x.row < ROWS * .8 : true)).sort((a, b) => bords[cote](a) - bords[cote](b) || Math.abs(a.row - ROWS / 2) + Math.abs(a.col - COLS / 2) - Math.abs(b.row - ROWS / 2) - Math.abs(b.col - COLS / 2))[0] || null;
   }
-  for (const x of LISTE) { x.top = TERR[x.brume ? 'brume' : x.t].h; x.t0 = x.ville ? 'prairie' : x.t; }
+  for (const x of LISTE) { x.t0 = x.ville ? 'prairie' : x.t; }
   // hydrologie : distance à la rivière, nappe alluviale, sensibilité aux nitrates ; fermes sur les plaines et les prairies
   const d = new Map(), file = RIV.filter(x => x.riviere !== undefined); file.forEach(x => d.set(x, 0));
   while (file.length) { const x = file.shift(); for (const n of voisins(x)) if (!d.has(n)) { d.set(n, d.get(x) + 1); file.push(n); } }

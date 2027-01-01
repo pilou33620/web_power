@@ -12,7 +12,7 @@ const reserveBot = () => seuilFaillite() * .25;  // le robot garde une réserve 
 const CF = { fil: .55, solaire: .13, eolien: .27, offshore: .42, barrage: .45, biomasse: .7, nucleaire: .85, smr: .85, fusion: .85 };
 function pointeEstimee(ans = 0) {
   const f = { res: 1.3, ter: .6, ind: 1, crit: 1 }; let p = 0;
-  for (const v of VILLES) for (const t of v.tuiles) { const q = QUART[t.quartier]; p += q.mw * f[q.cat]; }
+  for (const v of VILLES) for (const t of v.tuiles) { const q = QUART[t.quartier]; p += q.mw * kNiv(t) * f[q.cat]; }
   return p * elec(annee(S.min) + ans) * DIFF[S.diff].k * ((CARTE && CARTE.demande) || 1);
 }
 function capFerme(sansCharbon) {
@@ -47,7 +47,12 @@ function posteBot() {  // un poste 225/63 kV près de la plus grande ville, reli
 function construireBot(type) {
   if (!dispoType(type) || (TYPES[type].rd && !rd(TYPES[type].rd))) return false;
   const kv = kvDispo(TYPES[type].reseau);
-  const t = siteBot(type); if (!t) return false;  // on ne s'endette qu'une fois l'emplacement trouvé
+  const t = siteBot(type);
+  if (!t) {  // plus de place : le banc agrandit une installation du même type
+    const u = UNITES.find(u => u.type === type && !raisonNiveau(u)); if (!u) return false;
+    const c = coutNiveau(u) * 1e6; if (S.argent < c && !financer(c - S.argent + taillePret() * 1e6)) return false;
+    return !agrandir(u);
+  }
   const cout = coutType(type) * 1e6 * 1.15 + (kv >= 225 && !postesB().length ? 60e6 : 0);
   if (S.argent < cout && !financer(cout - S.argent + taillePret() * 1e6)) return false;
   if (kv >= 225 && !postesB().length && !posteBot()) return false;
@@ -65,7 +70,7 @@ function reparerBot(suivi) {
   for (const p of postesB()) if (!p.fin && !sousTension(p.t)) { const c = [...postesB().filter(q => q !== p && !q.fin && sousTension(q.t)).map(q => q.t)]; if (relierA(p.t, 225, c)) n++; }
   for (const v of VILLES) {
     if (n >= 3) break;
-    const besoin = v.tuiles.reduce((a, t) => a + QUART[t.quartier].mw * { res: 1.3, ter: .6, ind: 1, crit: 1 }[QUART[t.quartier].cat], 0) * facteurDemande() * 1.5;
+    const besoin = v.tuiles.reduce((a, t) => a + QUART[t.quartier].mw * kNiv(t) * { res: 1.3, ter: .6, ind: 1, crit: 1 }[QUART[t.quartier].cat], 0) * facteurDemande() * 1.5;
     const ls = LIGNES.filter(l => (l.a === v.centre || l.b === v.centre) && !(l.hs > S.min)), caps = ls.map(capLigne);
     if (!ls.length || caps.reduce((a, c) => a + c, 0) - Math.max(...caps) < besoin || !v.servie) {
       if (S.argent < 0) financer(taillePret() * 1e6);
@@ -109,7 +114,7 @@ function botEau() {
   const a = annee(S.min);
   for (const v of VILLES) {
     const C = v.res, besoin = (v.m3d || 0) * 96 * 1.35 / (1 - (C?.fuite || .1));
-    const capJ = C ? Math.min(C.unites.filter(u => TYPES[u.type].role === 'captage').reduce((s, u) => s + TYPES[u.type].m3, 0), (C.dispo || 0) * 96 * 1.1) : 0;  // un forage sur une nappe vide ne compte plus
+    const capJ = C ? Math.min(C.unites.filter(u => TYPES[u.type].role === 'captage').reduce((s, u) => s + TYPES[u.type].m3 * nU(u), 0), (C.dispo || 0) * 96 * 1.1) : 0;  // un forage sur une nappe vide ne compte plus
     const enCours = UNITES.some(u => u.fin && estEauU(u) && Math.min(...v.tuiles.map(x => dist(x, u.t))) <= 5);
     if (capJ < besoin && !enCours) {
       let u = null;
@@ -148,7 +153,7 @@ function botDechets() {  // en gestionnaire prudent : flotte au besoin, décharg
   if ((D.dd || 0) > 50 && dispoType('dangereux') && !nb('dangereux')) poser('dangereux');
   for (const u of UNITES) if (usureU(u) > 1.1 && !['frontiere', 'poste'].includes(u.type) && S.argent > coutRenov(u) * 1e6 + reserveBot()) renover(u);  // le banc rénove ce qui a dépassé sa durée de vie
   if (rd('metha') && nb('metha') * TYPES.metha.tj < p * .1 && !enCours('metha')) poser('metha');
-  for (const u of UNITES) for (const k of amelPour(u)) if (!amel(u, k) && amelDispo(k) && !u.fin && S.argent > AMELIO[k].cout(u) * 1e6 + reserveBot()) ameliorer(u, k);  // le banc équipe ses bâtiments dès que possible
+  for (const u of UNITES) for (const k of amelPour(u)) if (AMELIO[k].malus && (u.amelio?.length || 0) < SPEC_MAX && !amel(u, k) && amelDispo(k) && !u.fin && S.argent > AMELIO[k].cout(u) * 1e6 + reserveBot()) ameliorer(u, k);  // le banc équipe ses bâtiments dès que possible
   if (dispoType('incin') && nb('incin') * TYPES.incin.tj < p * .45 && !enCours('incin') && (a >= 1975 || de.ans < 6) && S.argent > coutType('incin') * 1e6 + reserveBot()) poser('incin');
 }
 function ajouterEtape(u, k) {

@@ -13,7 +13,7 @@ La région a trois réseaux à gérer : l'électricité, l'eau et les déchets. 
 | La transition | 2020 | sortie du charbon obligatoire avant 2032 |
 | Le futur | 2035 | petits réacteurs (2030), fusion (2042) |
 
-Les parties enregistrées par l'ancienne version (campagne 1900 → 2050) ne peuvent plus être chargées : le jeu le dit et propose une nouvelle campagne.
+Les parties enregistrées avant les quartiers (versions précédentes du jeu) ne peuvent plus être chargées : le jeu le dit et propose une nouvelle campagne.
 
 ## Installation
 
@@ -60,12 +60,20 @@ La partie s'enregistre automatiquement dans le navigateur à chaque jour de jeu 
 - **Téléphone (iPhone)** : format portrait, avec la carte en haut et le panneau qui monte du bas.
 - Si l'appareil est tenu dans l'autre sens, un écran demande de le tourner. Le bouton « Continuer ainsi » passe outre.
 
+## Tout est quartier
+
+Chaque hexagone bâti est un quartier de web_engine_3D, à trois niveaux.
+
+- **Installations** : chaque centrale, poste, usine d'eau ou site de déchets est son propre quartier. Depuis sa fiche, on l'agrandit sur place du niveau 1 au niveau 3 : un parc éolien donne 60, puis 120, puis 180 MW. Un niveau coûte 85 % d'une construction neuve et prend 60 % de son délai ; l'installation tourne pendant les travaux. Un emplacement rare (rivière, côte, source) sert donc trois fois.
+- **Spécialités** : deux par quartier, définitives, chacune avec son annexe visible sur la carte. Les unes réduisent un malus (voir [Malus et spécialités](#malus-et-spécialités-des-bâtiments)), les autres renforcent le quartier : batteries sur place, atelier de maintenance, panneaux solaires.
+- **Villes** : elles grandissent seules. Une ville gagne un quartier sur un hexagone libre voisin, ou un de ses quartiers monte d'un niveau (+15 % d'habitants et de demande par niveau).
+
 ## Quatre vues
 
 - **Carte** (touche 1) : toute la région, tous les réseaux à la fois, sans les flux.
-- **Électricité** (touche 2) : centrales et postes en surbrillance dorée, courant dans les lignes ; les ouvrages de l'eau passent en fantôme.
-- **Eau** (touche 3) : captages, usines, châteaux d'eau et épurations en surbrillance bleue, conduites en transparence avec l'eau qui y coule ; les centrales passent en fantôme.
-- **Déchets** (touche 4) : décharges, centres de tri, incinérateurs et compostages en surbrillance orange ; les autres ouvrages passent en fantôme.
+- **Électricité** (touche 2) : centrales et postes en surbrillance dorée, courant dans les lignes ; les ouvrages de l'eau s'assombrissent.
+- **Eau** (touche 3) : captages, usines, châteaux d'eau et épurations en surbrillance bleue, conduites en transparence avec l'eau qui y coule ; les centrales s'assombrissent.
+- **Déchets** (touche 4) : décharges, centres de tri, incinérateurs et compostages en surbrillance orange ; les autres ouvrages s'assombrissent.
 
 On construit dans la vue de chaque réseau.
 
@@ -95,23 +103,24 @@ On construit dans la vue de chaque réseau.
 
 ## Contenu
 
-- **Plateau** : une installation par hexagone, avec des règles de pose par terrain (barrage sur rivière, nucléaire au bord de l'eau, éolien en mer sur la côte…). Les villes occupent plusieurs hexagones et s'agrandissent avec les années.
+- **Plateau** : un quartier par hexagone, avec des règles de pose par terrain (barrage sur rivière, nucléaire au bord de l'eau, éolien en mer sur la côte…). Les villes occupent plusieurs hexagones et s'agrandissent avec les années.
 - **Réseau** : lignes 15, 63, 225 et 400 kV tracées d'hexagone en hexagone. Au début, les usines alimentent directement les villes en 15 kV ; plus tard, l'ordre devient centrale → 225 kV → poste 225/63 kV → 63 kV → ville.
   - Seul un poste change de tension : une centrale raccordée en 225/400 kV ne peut pas repartir en 15/63 kV vers une ville.
   - Flux de puissance calculés ligne par ligne (courant continu), avec les pertes.
   - Contrôle du critère N-1, déclenchement des lignes en surcharge, îlotage.
 - **Dispatch** : appel des centrales par coût marginal (modifiable), batteries, valeur de l'eau des barrages, import et export, fréquence, délestage.
 - **Météo** : saisons, vent, soleil, débit de la rivière, prévisions à 3 jours.
-  - À l'écran : nuit bleutée sous la lune, aube et crépuscule dorés, nuages qui dérivent avec le vent et dont l'ombre court sur la carte, pluie, neige qui tient au sol puis fond, brouillard des matins d'hiver, éclairs pendant les tempêtes, feuilles mortes à l'automne, couleurs du sol selon la saison.
-  - La nuit, seules les villes alimentées s'allument : une coupure se voit.
+  - À l'écran, par le moteur : aube, jour, crépuscule et nuit à l'heure du jeu, brume, pluie, orage et foudre sur les pylônes, neige, blizzard, gel, canicule, et les couleurs des quatre saisons.
+  - La nuit, seules les villes alimentées s'allument : une coupure se voit. Sans eau, les quartiers sèchent ; une installation à l'arrêt ne fume plus, une installation en panne fume noir.
+  - La pollution se voit aussi : air autour des cheminées, rivière en aval des rejets, sol des décharges pleines et des dépôts sauvages.
 - **Partie tutoriel guidée** (Menu → Partie tutoriel guidée, ou depuis le tutoriel en fiches) : une vraie partie en 20 étapes, avec une fiche de guidage en bas à gauche. Dans la ville nouvelle de 2000, on construit une turbine et sa ligne, un captage, un château d'eau et leurs conduites, une station d'épuration et son égout, une décharge, un dépôt et une flotte de camions, puis on découvre les malus d'un bâtiment et les liens entre les réseaux. Chaque étape se valide toute seule ; un bouton montre où aller.
 - **Tutoriel en fiches** (s'ouvre seul à la première partie, puis Menu → Tutoriel) : quatre sujets, électricité, eau, déchets et territoire. Il reprend la chaîne de l'électricité (centrale → 225/400 kV → poste 225/63 kV → 63 kV → ville) celle de l'eau (captage → potabilisation → château d'eau → ville → égout → épuration → rivière) et celle des déchets (ville → bacs → camions → tri, compost, incinération → décharge), étape par étape.
 - **Économie** : tarifs, combustibles, taxe carbone qui augmente chaque année, prêts. Chaque 1er janvier, l'impôt sur les bénéfices (taux historiques simplifiés : 33 % jusqu'en 2021, 25 % en 2022) puis un dividende à l'État (la moitié du reste) sont prélevés ; les investissements de l'année sont déduits, l'argent qui dort ne l'est pas.
 - **R&D** : 55 technologies réparties en 6 branches et 5 niveaux.
 - **Événements** : pannes, tempêtes, vagues de froid, canicules, sécheresses, crise du gaz.
-- **Ambiance** : fermes sur les plaines et les prairies, bateaux, oiseaux, vaches, cerfs et tracteurs.
-  - Routes entre chaque ville et ses deux voisines (goudronnées), une desserte vers chaque ouvrage isolé et un chemin de terre vers chaque ferme isolée. Les routes se redessinent quand on construit ou démolit.
-  - Trafic : voitures, autobus et camions. Le trafic grossit avec la région, les camions desservent les ouvrages, et les phares s'allument la nuit.
+- **Ambiance** : fermes sur les plaines et les prairies, habitants, bateaux, oiseaux ; marchés et fêtes dans les centres-villes.
+  - Routes entre chaque ville et ses deux voisines, une desserte vers chaque ouvrage et chaque ferme isolés. Elles se redessinent quand on construit ou démolit.
+  - Trafic : voitures, autobus et camions, plus nombreux à mesure que la région se peuple ; un train entre les deux premières villes.
 - **Cartes** :
   - Vallée de Valmont ;
   - Côte d'Émeraude ;
@@ -156,11 +165,11 @@ Ce qui relie les trois réseaux et leurs habitants (`js/06c-territoire.js`) :
 - **Coupure en cascade** : quand une ville est privée d'électricité, les pompes, usines d'eau, épurations et sites de déchets voisins s'arrêtent, sauf s'ils ont un groupe électrogène de secours (amélioration) ou si le plan de crise est actif (moitié de la capacité).
 - **Sécheresse et canicule partagées** : en sécheresse, il faut choisir à qui va la rivière (onglet Eau) : l'eau potable (les centrales au bord de l'eau perdent 30 %) ou les centrales (les prises d'eau perdent 40 %). En canicule, les centrales sont bridées, la demande d'eau monte, les déchets sentent plus fort.
 
-## Malus et améliorations des bâtiments
+## Malus et spécialités des bâtiments
 
-Beaucoup de bâtiments, dans les trois réseaux, ont un malus. La fiche du bâtiment le montre, avec l'équipement qui le réduit, débloqué par une recherche :
+Beaucoup de bâtiments, dans les trois réseaux, ont un malus. La fiche du bâtiment le montre, avec la spécialité qui le réduit, débloquée par une recherche (deux spécialités au plus par quartier) :
 
-| Bâtiments | Malus | Équipement | Recherche |
+| Bâtiments | Malus | Spécialité | Recherche |
 |---|---|---|---|
 | Grandes centrales au charbon | fumées : riverains gênés, malus du charbon | dépoussiérage et désulfuration | Production |
 | Centrale au gaz, turbine | oxydes d'azote : riverains gênés | brûleurs bas NOx | Production |
@@ -181,25 +190,25 @@ Le découpage reprend celui de web_cao : une page, un dossier `css/` et des scri
 | Fichier | Contenu |
 |---|---|
 | `index.html` | la page : structure HTML, chargement du moteur et des scripts |
-| `graphismes/` | **la bibliothèque graphique de web_engine_3D** (son dossier `lib/`) : le moteur 3D (`engine/` : rendu, caméra, terrain en piliers, végétation, eau, ciel et heure du jour, météo, nuages, brouillard) sous l'interface de web_engine (`rendu/` : scène, plateau, modèles des installations et des quartiers, vie, routes, crises) et three.js (`three/`). Ne pas modifier ici : les graphismes se modifient dans web_engine_3D (`src/`, puis `npm run lib`), puis `bash outils/maj-graphismes.sh` ; la CI vérifie que ce dossier est identique à `lib/` de web_engine_3D, et l'action « graphismes » propose chaque lundi la dernière version |
+| `graphismes/` | **la bibliothèque graphique de web_engine_3D** (son dossier `lib/`) : le moteur 3D (`engine/` : rendu, caméra, terrain en piliers, végétation, eau, ciel et heure du jour, météo, nuages, brouillard), les modèles détaillés des quartiers (`modeles/`) et three.js (`three/`). Ne pas modifier ici : les graphismes se modifient dans web_engine_3D (`src/`, puis `npm run lib`), puis `bash outils/maj-graphismes.sh` ; la CI vérifie que ce dossier est identique à `lib/` de web_engine_3D, et l'action « graphismes » propose chaque lundi la dernière version |
 | `css/style.css` | tous les styles, mises en page paysage et portrait comprises |
 | `js/00-appareil.js` | détection ordinateur, tablette ou téléphone, avant l'affichage |
 | `js/01-moteur.js` | branche le moteur de web_engine_3D : canevas, caméra, boucle, plateau, ciel ; `MONDE`, le groupe où le jeu dessine en ses unités |
 | `js/01-outils.js` | utilitaires, grille hexagonale |
 | `js/02-terrain.js` | génération des cartes et du terrain |
-| `js/03-plateau.js` | la carte du jeu donnée au moteur (terrain, rivière, villes, fermes, terres inexplorées), matériaux, quartiers, fumées et éoliennes du jeu |
+| `js/03-plateau.js` | la carte du jeu donnée au moteur (terrain, rivière, villes, fermes, terres inexplorées), quartiers posés sur les cases, aperçu avant la pose |
 | `js/05-catalogue.js` | catalogue des centrales et des postes, tensions des lignes |
 | `js/06-eau.js` | réseau d'eau : ouvrages, conduites, qualité, simulation |
 | `js/06b-dechets.js` | déchets : sites, collecte, tri, traitement, marché, simulation journalière |
 | `js/06c-territoire.js` | chaleur, fêtes, élections, plan de crise, vieillissement, cascades, déchets dangereux |
 | `js/07-epoques-rd.js` | époques de la campagne, recherche |
-| `js/08-installations.js` | état de la partie, construire et démolir |
-| `js/09-lignes.js` | lignes électriques et leurs règles de raccordement, dessin des conduites |
+| `js/08-installations.js` | état de la partie, construire, agrandir, spécialiser et démolir |
+| `js/09-lignes.js` | lignes électriques et leurs règles de raccordement, dessin des lignes et des conduites |
 | `js/10-reseau.js` | topologie, flux de puissance, critère N-1 |
 | `js/11-meteo-demande.js` | soleil, météo, demande |
 | `js/12-dispatch.js` | appel des centrales, stockage, import |
 | `js/13-simulation.js` | pas de 15 minutes : économie, pannes, événements |
-| `js/14-superpositions.js` | survol, sélection, lentilles, fumées |
+| `js/14-superpositions.js` | survol, sélection, lentilles |
 | `js/15-camera.js` | la caméra du moteur vue du jeu (regard, clics, survol) |
 | `js/16-interface.js` | barre de construction, survol, clics sur la carte |
 | `js/17-panneaux.js` | panneaux de gestion (électricité, eau et déchets) |
@@ -208,15 +217,15 @@ Le découpage reprend celui de web_cao : une page, un dossier `css/` et des scri
 | `js/20-actions.js` | boutons, menu, tutoriel, bilans annuels |
 | `js/21-partie.js` | nouvelle partie, sauvegarde, chargement |
 | `js/22-banc.js` | stratégies programmées du banc d'équilibrage |
-| `js/23-ambiance.js` | routes, véhicules, animaux, bateaux |
-| `js/24-ciel.js` | l'heure, la météo, la saison et la neige du jeu données au moteur ; lumières des villes |
+| `js/23-ambiance.js` | tracé des routes, trafic, train, bateaux |
+| `js/24-ciel.js` | l'heure, la météo, la saison, les coupures et la pollution du jeu données au moteur |
 | `js/25-boucle.js` | démarrage ; l'image du jeu, appelée par la boucle du moteur |
 
 Les scripts sont des scripts classiques chargés dans l'ordre de leur numéro : ils partagent leurs déclarations, donc un fichier peut utiliser ce que les précédents ont défini. Seul le moteur (`js/01-moteur.js` et `graphismes/`) est en modules ES : le jeu se joue donc par un serveur (`demarrer_WEB_POWER`), pas en ouvrant `index.html` directement.
 
 **Le moteur et le jeu :** le moteur de web_engine_3D compte une case pour 1 et place la case (0, 0) à l'origine ; le jeu garde ses unités (une case de 10, carte centrée) et dessine dans `MONDE`, un groupe ramené à l'échelle du moteur. Le plateau, la caméra, la météo, l'heure du jour et la brume des terres inexplorées sont ceux du moteur ; le jeu leur donne sa carte, son horloge et sa météo.
 
-Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*.js` et les modules du moteur (`graphismes/rendu/*.js`, `graphismes/engine/*.js`, `graphismes/three/`).
+Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*.js` et les modules du moteur (`graphismes/engine/`, `graphismes/modeles/`, `graphismes/three/`) avec les modèles de trains (`graphismes/assets/`).
 
 ## Banc d'équilibrage
 
@@ -259,3 +268,5 @@ Options disponibles :
 | `sortie=` | préfixe des fichiers produits |
 
 Le programme écrit `banc-resultats.json` et `banc-rapport.md`. Les résultats de référence sont dans [`banc/rapport-reference.md`](banc/rapport-reference.md).
+
+Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes et la sauvegarde.

@@ -9,7 +9,7 @@ function branches() {
   for (const l of LIGNES) { l.ba = busDe(l.a, l.kv); l.bb = busDe(l.b, l.kv); l.cap = capLigne(l); l.x = KV[l.kv].x * Math.max(1, l.len); l.type = 'L'; BR.push(l); }
   for (const u of UNITES) if (u.type === 'poste' && !u.fin) {
     let tr = TRANSFOS.get(u.id); if (!tr) TRANSFOS.set(u.id, tr = { id: 'T' + u.id, type: 'T', u, f: 0, taux: 0, sur: 0, hs: 0, fin: 0 });
-    Object.assign(tr, { ba: u.t.k + ':H', bb: u.t.k + ':B', cap: 500, x: .12 * 100 / 500, nom: `Autotransformateurs 225/63 kV · ${u.nom}` }); BR.push(tr);
+    Object.assign(tr, { ba: u.t.k + ':H', bb: u.t.k + ':B', cap: 500 * nU(u) * kProd(u), x: .12 * 100 / (500 * nU(u)), nom: `Autotransformateurs 225/63 kV · ${u.nom}` }); BR.push(tr);
   }
 }
 const busFront = () => (FRONT_T && FRONT_T.occ ? FRONT_T.k : null);  // l'interconnexion n'existe qu'à partir de 1938

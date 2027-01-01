@@ -1,99 +1,69 @@
 "use strict";
-// ============================================================ le jeu dans le moteur de web_engine
-// Le moteur (js/01-moteur.js) dessine le plateau ; le jeu pose ses ouvrages, lignes, conduites et superpositions dans MONDE,
+// ============================================================ le jeu dans web_engine_3D
+// Le moteur (js/01-moteur.js) dessine la carte et les quartiers ; le jeu lui dit ce qu'il y a sur chaque case, et pose ses lignes, conduites et superpositions dans MONDE,
 // en ses unités : une case de R = 10, la carte centrée sur l'origine.
-const { MONDE, plateau: PLATEAU_M, toon: TOON, modernes: MODERNES, reseaux: RES_M } = MOTEUR;
+const { MONDE, e: E3 } = MOTEUR;
 MONDE.position.set(OX / R, 0, OZ / R);
-const scene = MONDE, toile = MOTEUR.canvas, zone = $('#zone'), renderer = MOTEUR.renderer;
-const MER_Y = -1.5;  // la surface de la mer du moteur (−0,15 case), en unités du jeu
-const { MAT, CONT, lot, put } = TOON;
-// fantôme de construction, chantier et ouvrages en retrait des vues : le matériau du moteur en transparence
-const FANT = TOON.translucide(.7), CHANT = TOON.translucide(.42);
-const MAT_SOL = PLATEAU_M.MAT_SOL, MAT_RIV = PLATEAU_M.MAT_RIV;  // terrain, décor et rivières du moteur : assombris dans les vues réseau
-const GHOST = TOON.translucide(.32, 0xa3a89a);
-const CONT_V = { eau: new THREE.MeshBasicMaterial({ color: 0x38b6ff, side: THREE.BackSide }), elec: new THREE.MeshBasicMaterial({ color: 0xffc94d, side: THREE.BackSide }), dechets: new THREE.MeshBasicMaterial({ color: 0xf0a35e, side: THREE.BackSide }) };
-for (const m of [FANT, GHOST]) MOTEUR.sansBrouillard(m);
+const scene = MONDE, toile = MOTEUR.canvas, zone = $('#zone');
+const VA = new THREE.Vector3(), VB = new THREE.Vector3(), MD = new THREE.Matrix4(), QD = new THREE.Quaternion(), SD = new THREE.Vector3(), AXEY = new THREE.Vector3(0, 1, 0);
+/** La case du moteur sous une tuile du jeu, et l'inverse (même ordre). */
+const num = t => t.row * COLS + t.col, caseM = t => E3.grid.cells[num(t)];
+/** Retire un dessin du jeu et libère ses géométries (et ses matériaux à lui : userData.propre). */
+function jeter(obj) { if (!obj) return; obj.parent?.remove(obj); obj.traverse(o => { if (!o.geometry) return; if (!o.userData.partage) o.geometry.dispose(); if (o.userData.propre) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
 
-const VA = new THREE.Vector3(), VB = new THREE.Vector3(), AXEY = new THREE.Vector3(0, 1, 0);
-function transfere(src, L, x, y, z, ry = 0, s = 1) { for (const k of ['g', 'o']) for (const geo of src[k]) { if (s !== 1) geo.scale(s, s, s); if (ry) geo.rotateY(ry); geo.translate(x, y, z); L[k].push(geo); } }
-/** Fige un lot dans parent (MONDE par défaut) ; les matériaux translucides (fantôme, chantier) n'ont ni contours ni ombres. */
-function fige(L, parent = scene, mat = MAT) {
-  const plein = mat === MAT || mat === MAT_SOL || mat === MAT_RIV || mat === MOTEUR.boue.MAT_TERRE || mat === MOTEUR.boue.MAT_PAVE;
-  const grp = TOON.fige(plein ? L : { ...L, o: [] }, parent, mat);  // (L.refait : le modèle du moteur, en transparence aussi)
-  if (!plein) grp.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false; });
-  return grp;
-}
-function jeter(obj) { if (!obj) return; obj.parent?.remove(obj); obj.traverse(o => { if (o.isMesh || o.isLineSegments || o.isPoints) { o.geometry.dispose(); const mt = o.userData.m0 || o.material; if (o.userData.propre && ![MAT, FANT, CHANT, CONT, GHOST, MAT_SOL, MAT_RIV].includes(mt)) mt.dispose(); } }); }
-const { boite, cyl, cone, sphere } = TOON;
-function toit(L, w, d, h, col, x, y, z, ry = 0) {
-  const p = cyl(1, 1, d, 3); p.rotateX(Math.PI / 2); p.rotateZ(Math.PI / 2); p.scale(h / 1.5, w / SQ3, 1); p.translate(0, h / 2 - h / 3, 0);
-  put(L, p, col, x, y + h / 6, z, ry);
-}
-function perp(pts, i) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; }
-const ruban = (pts, larg, y) => PLATEAU_M.ruban(pts, larg, y);
-/** Un point du jeu (unités de 10) dans le repère du moteur (une case de 1), pour les fumées, les étiquettes et la caméra. */
-const versMoteur = (x, y, z) => new THREE.Vector3((x + OX) / R, y / R, (z + OZ) / R);
+// ============================================================ tuyaux et gouttes des superpositions
+const GEO_TUYAU = new THREE.CylinderGeometry(1, 1, 1, 8), GEO_BOULE = new THREE.SphereGeometry(1, 10, 8), GEO_REGARD = new THREE.CylinderGeometry(1, 1.1, 1, 12), GEO_GOUTTE = new THREE.SphereGeometry(.55, 6, 5), MAT_REGARD = new THREE.MeshStandardMaterial({ color: 0x8d9299, roughness: .6 });
+const matTuyau = col => new THREE.MeshStandardMaterial({ color: col, roughness: .45 });
+const forme = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.userData.partage = true; m.castShadow = true; return m; };
+function tuyau(a, b, r, mat) { const m = forme(GEO_TUYAU, mat), l = a.distanceTo(b); m.position.lerpVectors(a, b, .5); m.quaternion.setFromUnitVectors(AXEY, VB.subVectors(b, a).normalize()); m.scale.set(r, l, r); return m; }
+function coude(p, r, mat) { const m = forme(GEO_BOULE, mat); m.position.copy(p); m.scale.setScalar(r * 1.02); return m; }
+function regard(p, r) { const m = forme(GEO_REGARD, MAT_REGARD); m.position.copy(p); m.scale.set(r * 2, r * 2.6, r * 2); return m; }
+function particules(n, col = 0xffffff) { const m = new THREE.InstancedMesh(GEO_GOUTTE, new THREE.MeshBasicMaterial({ color: col }), Math.max(1, n)); m.count = n; m.frustumCulled = false; return m; }
 
-// ============================================================ plateau : la carte du jeu au format du moteur
-// terrain du moteur : 0 mer, 1 haut-fond (la côte), 2 lac, 4 plaine, 5 colline, 6 montagne ; une ville ou une ferme est du bâti
-// (case aplanie, sans décor) ; les terres inexplorées passent sous la brume du moteur
-const TERRAIN_M = { mer: 0, cote: 1, lac: 2, prairie: 4, plaine: 4, foret: 4, ville: 4, colline: 5, montagne: 6 };
-let CARTE_M = null;
+// ============================================================ la carte du jeu au format du moteur
+/** Hauteur et biome de chaque case ; la mer se creuse en s'éloignant des côtes, les montagnes ne sont pas toutes de la même hauteur. */
 function construirePlateau() {
-  for (const t of LISTE) { jeter(t.grpF); t.grpF = null; }
-  FERMES.length = 0;
-  const N = LISTE.length, z = () => new Array(N).fill(0), C = { l: COLS, h: ROWS, terrain: z(), fertile: z(), riviere: z(), foret: z(), arbres: z(), gisement: z(), rivieres: [] };
-  LISTE.forEach((t, i) => {
-    const k = t.ville ? t.t0 : t.t;
-    C.terrain[i] = TERRAIN_M[k] ?? 4; C.fertile[i] = k === 'plaine' ? 1 : 0;
-    if (k === 'foret') { C.foret[i] = 1; C.arbres[i] = 6; }
-    if (t.riviere !== undefined) C.riviere[i] = 1;
+  const loin = new Map(LISTE.filter(t => !estEau(t)).map(t => [t, 0])), file = [...loin.keys()];
+  for (const t of file) for (const n of voisins(t)) if (!loin.has(n)) { loin.set(n, loin.get(t) + 1); file.push(n); }
+  const cases = LISTE.map(t => {
+    const k = t.ville ? t.t0 : t.t, h = k === 'mer' ? -Math.min(1.6, .3 + .3 * (loin.get(t) ?? 9)) : estEau(t) ? -.29 : k === 'montagne' ? .9 + hache(t.q, t.r, 51) * .7 : k === 'colline' ? .42 : .14;
+    t.top = h * R;
+    return { h, lake: k === 'lac', brume: t.brume, biome: h < -.5 ? 'deep' : h < 0 ? 'shallow' : k === 'montagne' ? (h > 1.3 ? 'snow' : 'rock') : k === 'foret' ? 'forest' : k === 'plaine' || k === 'colline' ? 'grass' : 'meadow' };
   });
-  const ch = [...RIV, RIV.at(-1)?.versMer].filter(Boolean).map(t => LISTE.indexOf(t)); if (ch.length) C.rivieres.push(ch);
-  CARTE_M = C;
-  PLATEAU_M.construire(C);
-  majPlateau();
-  MOTEUR.majBrouillard({ explore: LISTE.map(t => !t.brume), visible: LISTE.map(t => !t.brume) });
-  MOTEUR.cam.l = SQ3 * COLS; MOTEUR.cam.h = 1.5 * ROWS;
-  // la rivière du jeu suit le tracé du moteur (mêmes courbes) : courant de la vue Eau
-  const milieu = (a, b) => [(a.x + b.x) / 2, (a.z + b.z) / 2];
-  for (const t of RIV) {
-    t.rivPts = null; if (t.riviere === undefined) continue;
-    const i = RIV.indexOf(t), av = RIV[i - 1], ap = RIV[i + 1] || t.versMer;
-    const A = av ? milieu(t, av) : [t.x + 2, t.z - 2], B = ap ? milieu(t, ap) : [t.x - 1.5, t.z + 1.5], Cc = [t.x + (MOTEUR.hache(t.col, t.row, 5) - .5) * 4, t.z + (MOTEUR.hache(t.col, t.row, 6) - .5) * 4];
-    const pts = []; for (let s = 0; s <= 12; s++) { const k = s / 12; pts.push([(1 - k) ** 2 * A[0] + 2 * k * (1 - k) * Cc[0] + k * k * B[0], (1 - k) ** 2 * A[1] + 2 * k * (1 - k) * Cc[1] + k * k * B[1]]); }
-    t.rivPts = pts;
-  }
-  // fermes : culture sur les plaines, élevage sur les prairies (modèles de la bibliothèque)
-  for (const t of LISTE) if (t.ferme && !t.brume && !t.ville && t !== FRONT_T) {
-    const F = lot(), ex = { pieces: [] }; MODERNES.semer(t); MODERNES.bFerme(F, t.ferme === 'elevage', ex);
-    t.grpF = fige(F, scene, MAT_SOL); t.grpF.position.set(t.x, t.top, t.z); t.grpF.rotation.y = (hache(t.q, t.r, 43) * 6 | 0) * Math.PI / 3; pieces(t.grpF, ex, MAT_SOL);
-    if (t.ferme === 'culture' && t.dr <= 2) FERMES.push(rivProche(t) ?? 0);
-  }
-}
-/** L'état du plateau : villes et fermes (bâti), saison et neige au sol ; le moteur ne refait le décor que si cela change. */
-let saisonM = 2, neigeM = 0;
-function majPlateau() {
-  if (!CARTE_M) return;
-  const bati = []; LISTE.forEach((t, i) => { if (t.ville || t.ferme) bati.push({ case: i }); });
-  const vide = new Array(LISTE.length).fill(-1);
-  PLATEAU_M.majEtat({ cases: { arbres: CARTE_M.arbres, foret: CARTE_M.foret, proprio: vide }, batiments: bati, routes: [], forts: [], royaumes: [], saison: saisonM, meteo: { neige_sol: neigeM } });
+  const ch = [...RIV, RIV.at(-1)?.versMer].filter(Boolean).map(num);
+  if (!BANC_ON) MOTEUR.monde(cases, ch.length > 1 ? [ch] : [], 'gridmaster-' + GRAINE);
+  for (const t of RIV) { const l = E3.rivers.lits.get(num(t)); t.rivPts = l ? l.map(([x, z]) => [x * R - OX, z * R - OZ]) : null; }  // le courant de la vue Eau suit le lit du moteur
+  // fermes : culture sur les plaines, élevage sur les prairies
+  FERMES.length = 0;
+  for (const t of LISTE) if (t.ferme) { poserQ(t, 'agricole'); if (t.ferme === 'culture' && t.dr <= 2) FERMES.push(rivProche(t) ?? 0); }
 }
 
-// ============================================================ modèles de la bibliothèque, et leur vie dans le jeu
-// fumées, éoliennes et rebond de construction suivent l'état du jeu (une centrale à l'arrêt ne fume pas) : le jeu les anime lui-même
-const { BAT, QBAT, bFerme, rotor: rotorM, pylone } = MODERNES;
-const FUMEES = [], ROTORS = [], ANIMS = [];
-const rotor = () => rotorM();
-function dessinerQuartier(t, anim) {
-  semer(t); MODERNES.semer(t); const L = lot(), ex = { fum: [], pieces: [] }, ry = (hache(t.q, t.r, 2) * 6 | 0) * Math.PI / 3;
-  QBAT[t.quartier](L, ex); t.grpQ = fige(L); t.grpQ.position.set(t.x, t.top, t.z); t.grpQ.rotation.y = ry; pieces(t.grpQ, ex);
-  for (const f of ex.fum) FUMEES.push({ p: new THREE.Vector3(f[0], f[1], f[2]).applyAxisAngle(AXEY, ry).add(t.grpQ.position), vap: f[3], tic: rnd() * 2, q: t });
-  if (anim) pop(t.grpQ);
+// ============================================================ les quartiers : villes, fermes et installations
+const Q_VILLE = { centre: 'centre', residentiel: 'residentiel', affaires: 'commerce', industriel: 'industrie', hopital: 'hopital', village: 'residentiel' };
+const Q_INST = type => (type === 'charbonG' ? 'thermique' : type);
+const AU_FIL = new Set(['fil', 'barrage']);  // la rivière traverse ces quartiers : ils dessinent leur part du lit
+let riviereSale = false;
+/** Pose le quartier du moteur sur la tuile (niveau 1 à 3, ou en chantier), avec ses spécialités. */
+function poserQ(t, base, { niv = 1, chantier = false, specs = [], anim = false } = {}) {
+  if (BANC_ON) return;
+  const c = caseM(t); if (base === 'offshore') { c.mer = true; c.h = 0; }  // posé au niveau de la mer ; le terrain dessous reste de l'eau
+  const it = E3.ville.poser(c, base, { etat: chantier ? 'chantier' : 'niveau' + niv, specialites: specs, animer: anim });
+  if (AU_FIL.has(base)) { if (!chantier) it.rot = versAval(t); if (!chantier !== E3.rivers.portes.has(c.i)) { if (chantier) E3.rivers.portes.delete(c.i); else E3.rivers.portes.add(c.i); riviereSale = true; } }
 }
-// les parties mobiles de la bibliothèque (piece() : voitures, engins, oiseaux, grues…) : posées dans grp, animées par la bibliothèque sauf en travaux
-function pieces(grp, ex, mat = MAT, anime = true) {
-  for (const p of ex.pieces) { const P = lot(); p.dessin(P); p.o = fige(P, grp, mat); p.o.position.set(...p.pos); p.base = p.o.position[p.axe]; }
-  if (anime && ex.pieces.length) MODERNES.animer({ groupe: grp, fumees: [], rotors: [], lumieres: null, courant: [], pieces: ex.pieces });
+/** L'angle qui met la sortie d'un ouvrage (son côté +x) vers l'aval. */
+const versAval = t => -Math.max(0, caseM(t).n.findIndex(n => n && n.i === aval(t))) * Math.PI / 3;
+const aval = t => { const n = RIV[RIV.indexOf(t) + 1] || t.versMer; return n ? num(n) : -1; };
+function retirerQ(t) { if (BANC_ON) return; const c = caseM(t); E3.ville.retirer(c); if (c.mer) { c.mer = false; c.h = t.top / R; } if (E3.rivers.portes.delete(c.i)) riviereSale = true; }
+function dessinerQuartier(t, anim) { poserQ(t, Q_VILLE[t.quartier], { niv: t.niv || 1, anim }); stylerQ(t); }
+/** Le réseau hydrographique se retrace une fois, quels que soient le nombre d'usines posées. */
+function majRiviere() { if (riviereSale) { riviereSale = false; E3.rivers.build(E3.grid.chains); } }
+
+// l'aperçu avant la pose : le dessin du quartier, en transparence
+const TRANSLU = new Map();
+const translucide = m => { if (!TRANSLU.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = .62; c.depthWrite = true; TRANSLU.set(m, c); } return TRANSLU.get(m); };
+function apercuQ(type, t) {
+  const g = new THREE.Group(), o = E3.modeles.apercu('moderne_q_' + Q_INST(type), 1);
+  if (o) { o.scale.setScalar(R); o.traverse(m => { if (m.isMesh) { m.material = Array.isArray(m.material) ? m.material.map(translucide) : translucide(m.material); m.castShadow = false; } }); g.add(o); }
+  g.position.set(t.x, Math.max(t.top, 0), t.z); if (AU_FIL.has(type)) g.rotation.y = versAval(t);
+  scene.add(g); return g;
 }
-function pop(grp) { grp.scale.y = .01; ANIMS.push({ grp, t0: performance.now() }); }

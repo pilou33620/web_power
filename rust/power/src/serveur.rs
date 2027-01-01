@@ -47,8 +47,11 @@ fn statique(chemin: &str) -> Option<String> {
     let ok = match dossier {
         "" => nom == "index.html",
         "css" => nom.strip_suffix(".css").is_some_and(|b| mot(b, false)),
-        "js" | "graphismes/rendu" | "graphismes/engine" => nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
+        "js" | "graphismes/engine" | "graphismes/engine/specialites" | "graphismes/modeles" | "graphismes/modeles/quartiers" | "graphismes/modeles/arbres" => nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
         "graphismes/three" | "graphismes/three/addons/utils" => nom.strip_suffix(".js").is_some_and(|b| mot(b, true)),
+        // les trains et leur palette
+        "graphismes/assets/kenney/train-kit" => nom.strip_suffix(".glb").is_some_and(|b| mot(b, false)),
+        "graphismes/assets/kenney/train-kit/Textures" => nom.strip_suffix(".png").is_some_and(|b| mot(b, false)),
         // les modules d'exemples de three.js qu'importe le moteur (post-traitements, shaders…)
         d => d.strip_prefix("graphismes/three/examples/jsm/").is_some_and(|s| s.split('/').all(|x| mot(x, false)))
             && nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
@@ -62,6 +65,8 @@ fn type_mime(rel: &str) -> Option<&'static str> {
         "html" => Some("text/html; charset=utf-8"),
         "css" => Some("text/css; charset=utf-8"),
         "js" => Some("text/javascript; charset=utf-8"),
+        "glb" => Some("model/gltf-binary"),
+        "png" => Some("image/png"),
         _ => None,
     }
 }
@@ -365,9 +370,9 @@ mod essais {
         let s = |m: &str, c: &str| statut(&demander(port, m, c, &hote));
         for c in [
             "/", "/index.html", "/css/style.css", "/js/00-appareil.js", "/js/25-boucle.js", "/js/01-moteur.js",
-            "/graphismes/rendu/scene.js", "/graphismes/rendu/modernes.js", "/graphismes/three/three.module.js",
+            "/graphismes/modeles/index.js", "/graphismes/modeles/quartiers/catalogue.js", "/graphismes/modeles/arbres/arbres_forets.js", "/graphismes/engine/specialites/energie.js", "/graphismes/three/three.module.js",
             "/graphismes/three/three.core.js", "/graphismes/three/addons/utils/BufferGeometryUtils.js",
-            "/graphismes/engine/Engine.js", "/graphismes/three/examples/jsm/postprocessing/EffectComposer.js",
+            "/graphismes/engine/Engine.js", "/graphismes/assets/kenney/train-kit/train-diesel-a.glb", "/graphismes/assets/kenney/train-kit/Textures/colormap.png", "/graphismes/three/examples/jsm/postprocessing/EffectComposer.js",
         ] {
             assert_eq!(s("GET", c), 200, "{c}");
         }
@@ -378,7 +383,7 @@ mod essais {
             "/graphismes/VERSION.json", "/graphismes/README.md", "/graphismes/royaumes/scene.js",
             "/graphismes/power/01-outils.js", "/graphismes/rendu/../../serveur.py", "/graphismes/rendu/rendu.css",
             "/graphismes/three/LICENSE", "/graphismes/three/VERSION", "/graphismes/three/../../serveur.py",
-            "/graphismes/rendu/sous/x.js", "/Cargo.toml", "/rust/power/src/serveur.rs", "/js/.cache.js",
+            "/graphismes/rendu/scene.js", "/graphismes/modeles/../VERSION.json", "/graphismes/assets/kenney/train-kit/License.txt", "/Cargo.toml", "/rust/power/src/serveur.rs", "/js/.cache.js",
             "/graphismes/engine/../../serveur.py", "/graphismes/engine/sous/x.js", "/graphismes/three/examples/jsm/../../LICENSE",
             "/graphismes/three/examples/jsm/postprocessing/.x.js", "/graphismes/three/examples/jsm/.cache/x.js",
         ] {
@@ -405,7 +410,7 @@ mod essais {
             assert_eq!(statut(&rep), 200, "{c}");
             assert!(rep.contains(&format!("Content-Type: {t}; charset=utf-8\r\n")), "{c}");
         }
-        for inconnu in ["LICENSE", "VERSION.json", "rendu.png", "a.exe", "a.JS"] {
+        for inconnu in ["LICENSE", "VERSION.json", "rendu.gif", "a.exe", "a.JS"] {
             assert_eq!(type_mime(inconnu), None, "{inconnu}");
         }
         srv.arreter();

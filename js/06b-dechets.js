@@ -42,7 +42,9 @@ const ORDRE_DEC = ['garage', 'decharge', 'quai', 'decheterie', 'compost', 'tri',
 for (const k of ORDRE_DEC) Object.assign(TYPES[k], { r: 'dechets', f: TYPES[k].f || null, mw: TYPES[k].mw || 0, groupe: 'dechets' });
 const estDecU = u => TYPES[u.type]?.r === 'dechets';
 const capTri = () => TYPES.tri.tj * (rd('optique') ? 2.2 : rd('trisemi') ? 1.7 : 1);
-const capDec = u => (u.type === 'tri' ? capTri() : TYPES[u.type].tj || 0);
+const capDec = u => (u.type === 'tri' ? capTri() : TYPES[u.type].tj || 0) * nU(u), capVol = u => TYPES.decharge.volume * nU(u);
+const kSite = ty => { const us = UNITES.filter(u => u.type === ty && !u.fin), n = us.reduce((s, u) => s + nU(u), 0); return n ? us.reduce((s, u) => s + kOpex(u), 0) / n : 1; };  // coût à la tonne : part des sites équipés de panneaux solaires
+const fixeDec = (...tys) => UNITES.reduce((s, u) => s + (tys.includes(u.type) && enService(u) ? TYPES[u.type].fixe * kOpex(u) : 0), 0), nivMax = ty => UNITES.reduce((n, u) => (u.type === ty && !u.fin ? Math.max(n, nU(u)) : n), 1);
 const etatDec = () => ({ camions: 0, tarif: 90, modes: { res: 2, emb: 0, verre: 0, bio: 0 }, brigade: false, campagne: 0, greve: 0, nuit: false, usure: .2,
   prix: Object.fromEntries(Object.entries(MATIERES_D).map(([k, v]) => [k, v[1]])), vendre: Object.fromEntries(Object.keys(MATIERES_D).map(k => [k, true])), stock: Object.fromEntries(Object.keys(MATIERES_D).map(k => [k, 0])),
   L: { prod: 0, vendu: 0, compost: 0, energie: 0, enfoui: 0, export: 0 }, jours: [], liens: [], pen: 0 });
@@ -56,7 +58,7 @@ function tauxDec(n = 30) {
   return { recyclage: so ? (surJ(n, 'vendu') + surJ(n, 'compost')) / so : 0, valorisation: so ? (surJ(n, 'vendu') + surJ(n, 'compost') + surJ(n, 'energie')) / so : 0, sortie: so };
 }
 function etatDecharges() {
-  const ds = UNITES.filter(u => u.type === 'decharge' && !u.fin), vol = ds.reduce((s, u) => s + TYPES.decharge.volume, 0), rem = ds.reduce((s, u) => s + (u.rempli || 0), 0);
+  const ds = UNITES.filter(u => u.type === 'decharge' && !u.fin), vol = ds.reduce((s, u) => s + capVol(u), 0), rem = ds.reduce((s, u) => s + (u.rempli || 0), 0);
   const parJour = surJ(30, 'enfoui') / Math.max(1, Math.min(30, S.dec.jours.length));
   return { taux: vol ? rem / vol : 1, reste: vol - rem, ans: parJour > 0 ? (vol - rem) / parJour / 365 : Infinity };
 }
@@ -65,7 +67,7 @@ const procheDe = (v, us) => (us.length ? Math.min(...us.map(u => Math.min(...v.t
 function trajetVille(v, dest = UNITES.some(u => u.type === 'incin' && !u.fin) ? 'incin' : 'decharge') {
   const ok = ty => UNITES.filter(u => u.type === ty && !u.fin && !(u.panne > S.min));
   const dg = procheDe(v, ok('garage')) ?? 8, ds = procheDe(v, ok(dest)) ?? 6, dq = procheDe(v, ok('quai')), quai = dq !== null && dq < ds;
-  return { dg, ds, dq, quai, vide: quai ? dq : ds, eff: 1 / (1 + .05 * (dg + (quai ? dq : ds))) };
+  return { dg, ds, dq, quai, vide: quai ? dq : ds, eff: 1 / (1 + .05 * (dg + (quai ? dq : ds))) * (1 + .05 * (nivMax('garage') + (quai ? nivMax('quai') : 1) - 2)) };
 }
 const prodEstimee = v => v.decProd ?? v.hab * interp(KG_HAB, annee(S.min)) / 365e3;
 const besoinCamions = () => VILLES.reduce((s, v) => s + prodEstimee(v) * 7 / 6 / (capCamion() * trajetVille(v).eff), 0);
@@ -74,7 +76,7 @@ function bilanDec() {  // conservation de la matière
   return { prod: L.prod, ou, ecart: Math.abs(L.prod - ou) };
 }
 // nuisance ressentie par une ville : sites de déchets à moins de 3 hexagones, d'autant plus gênants qu'ils sont proches ; les améliorations la réduisent
-const nuisU = u => TYPES[u.type].nuis * (amel(u, 'biogaz') ? .5 : 1) * (amel(u, 'fumees') ? .4 : 1) * (amel(u, 'ferme') ? .3 : 1) * (1 + .5 * vieux(u)) * (S.evt.canicule > S.min ? 1.5 : 1);  // vieux sites et canicule : plus d'odeurs
+const nuisU = u => TYPES[u.type].nuis * (1 + .25 * (nU(u) - 1)) * (amel(u, 'biogaz') ? .5 : 1) * (amel(u, 'fumees') ? .4 : 1) * (amel(u, 'ferme') ? .3 : 1) * (1 + .5 * vieux(u)) * (S.evt.canicule > S.min ? 1.5 : 1);  // vieux sites et canicule : plus d'odeurs
 const nuisVille = v => UNITES.reduce((s, u) => { if (!estDecU(u) || !TYPES[u.type].nuis || u.fin) return s; const d = Math.min(...v.tuiles.map(x => dist(x, u.t))); return d <= 3 ? s + nuisU(u) * (1 - (d - 1) / 3) : s; }, 0);
 const nuisHex = t => UNITES.reduce((s, u) => { if (!estDecU(u) || !TYPES[u.type].nuis) return s; const d = dist(t, u.t); return d <= 3 ? s + nuisU(u) * (1 - d / 4) : s; }, 0);
 // boues d'épuration : environ 1,5 kg par m³ épuré, trois fois moins si la station les déshydrate
@@ -129,14 +131,14 @@ function jourDechets(m) {
       payer(x * (Math.max(1, tr.vide) * 1.5 + (tr.quai ? (tr.ds - tr.dq) * .5 : 0)) * K * (rd('tournees') ? .85 : 1));  // après un quai, de gros porteurs font le reste du trajet pour moins cher
     }
   }
-  payer(D.camions * coutCamion(a) / 365 + (actifs('garage').length * TYPES.garage.fixe + actifs('quai').length * TYPES.quai.fixe) * K / 365);
+  payer(D.camions * coutCamion(a) / 365 + fixeDec('garage', 'quai') * K / 365);
   // usure des équipages : des tournées trop chargées et le travail de nuit fatiguent, et les équipages fatigués font grève
   if (dow !== 0 && !greve) { const util = D.camions ? 1 - capT / D.camions : 0; D.usure = clamp(D.usure + (.004 * (util - .8) + (D.nuit ? .0015 : 0)) * (rd('ergonomie') ? .5 : 1), 0, 1); }
   // 3. traitement : incinérateur, puis décharge, puis export d'urgence vers une autre région
   function eliminer(src, t, brulable = true) {
     const col0 = src in NOM_FLUX_D, via = (inst, dest, x) => { if (col0) { lien(src, inst, x); lien(inst, dest, x); } else lien(src, dest, x); };
-    if (brulable && cap.incin > 0) { const x = Math.min(t, cap.incin); cap.incin -= x; t -= x; J.energie += x; D.L.energie += x; via('incin', 'energie', x); payer(x * (TYPES.incin.opexT * K + tgap(a) / 3)); if (rd('chaleur')) encaisser(x * 25 * K); }
-    for (const u of actifs('decharge')) { if (t <= 0) break; const x = Math.min(t, TYPES.decharge.volume - (u.rempli || 0)); if (x <= 0) continue; u.rempli = (u.rempli || 0) + x; t -= x; J.enfoui += x; D.L.enfoui += x; via('decharge', 'enfoui', x); payer(x * (TYPES.decharge.opexT * K + tgap(a))); }
+    if (brulable && cap.incin > 0) { const x = Math.min(t, cap.incin); cap.incin -= x; t -= x; J.energie += x; D.L.energie += x; via('incin', 'energie', x); payer(x * (TYPES.incin.opexT * kSite('incin') * K + tgap(a) / 3)); if (rd('chaleur')) encaisser(x * 25 * K); }
+    for (const u of actifs('decharge')) { if (t <= 0) break; const x = Math.min(t, capVol(u) - (u.rempli || 0)); if (x <= 0) continue; u.rempli = (u.rempli || 0) + x; t -= x; J.enfoui += x; D.L.enfoui += x; via('decharge', 'enfoui', x); payer(x * (TYPES.decharge.opexT * kSite('decharge') * K + tgap(a))); }
     if (t > 0) { J.export += t; D.L.export += t; via('export', 'enfoui', t); payer(t * 165 * K); if (!D.alerteExport) { D.alerteExport = true; log('Décharges pleines : les déchets partent en export d’urgence vers une autre région, à prix d’or. Ouvrez une décharge ou un incinérateur.', 'mauvais'); toast('Décharges pleines : export d’urgence des déchets.'); } }
     else D.alerteExport = false;
   }
@@ -149,7 +151,7 @@ function jourDechets(m) {
     const x = Math.min(par.emb, cap.tri); cap.tri -= x; J.triIn += x;
     if (x > 0) {
       const tauxRefus = clamp(1 - qualite + .04 - (rd('trisemi') ? .05 : 0) - (rd('optique') ? .05 : 0), .03, .6), refus = x * tauxRefus, bon = x - refus;
-      J.refus += refus; lien('emb', 'tri', x); lien('tri', 'recycle', bon); payer(x * TYPES.tri.opexT * K);
+      J.refus += refus; lien('emb', 'tri', x); lien('tri', 'recycle', bon); payer(x * TYPES.tri.opexT * kSite('tri') * K);
       matiere('papier', bon * .55); matiere('plastique', bon * .27); matiere('metal', bon * .18); eliminer('tri', refus);
     }
     if (par.emb - x > 0) eliminer('emb', par.emb - x);
@@ -158,17 +160,17 @@ function jourDechets(m) {
   // biodéchets puis boues d'épuration : méthaniseur (biogaz et électricité), compost, sinon élimination
   function organique(src, t) {
     const xm = Math.min(t, cap.metha); cap.metha -= xm; t -= xm;
-    if (xm > 0) { J.compost += xm; D.L.compost += xm; lien(src, 'metha', xm); lien('metha', 'composte', xm); payer(xm * TYPES.metha.opexT * K); encaisser(xm * 6 * K); }  // le digestat est épandu
+    if (xm > 0) { J.compost += xm; D.L.compost += xm; lien(src, 'metha', xm); lien('metha', 'composte', xm); payer(xm * TYPES.metha.opexT * kSite('metha') * K); encaisser(xm * 6 * K); }  // le digestat est épandu
     const x = Math.min(t, cap.compost); cap.compost -= x; t -= x;
-    if (x > 0) { J.compost += x; D.L.compost += x; lien(src, 'compost', x); lien('compost', 'composte', x); payer(x * TYPES.compost.opexT * K); encaisser(x * 4 * K); }
+    if (x > 0) { J.compost += x; D.L.compost += x; lien(src, 'compost', x); lien('compost', 'composte', x); payer(x * TYPES.compost.opexT * kSite('compost') * K); encaisser(x * 4 * K); }
     if (t > 0) eliminer(src, t);
   }
   const verts = VILLES.reduce((s, v) => s + (v.verts || 0), 0), Bio = par.bio + verts;
   if (Bio > 0) organique('bio', Bio);
   const boues = bouesJour(); if (boues > 0) { J.prod += boues; J.boues = boues; D.L.prod += boues; organique('boues', boues); }
   const Dd = VILLES.reduce((s, v) => s + (v.versDech || 0), 0);
-  if (Dd > 0) { lien('enc', 'decheterie', Dd); lien('decheterie', 'recycle', Dd * .45); matiere('materiaux', Dd * .45); eliminer('decheterie', Dd * .55, false); }
-  payer(actifs('decheterie').length * TYPES.decheterie.fixe * K / 365);
+  if (Dd > 0) { const k = .45 + .1 * (nivMax('decheterie') - 1); lien('enc', 'decheterie', Dd); lien('decheterie', 'recycle', Dd * k); matiere('materiaux', Dd * k); eliminer('decheterie', Dd * (1 - k), false); }  // une plus grande déchèterie trie mieux
+  payer(fixeDec('decheterie') * K / 365);
   if (par.res > 0) eliminer('res', par.res);
   const [ddTraite, ddCout] = jourDangereux(m); payer(ddCout + coutSuivis() / 365 + (renfort ? renfortsCout() / 30 : 0)); J.dd = ddTraite;
   // propreté : les cantonniers ramassent 1 t/j par 50 000 habitants, la brigade trois fois plus ; les camions qui ont fini leur tournée ramassent le reste

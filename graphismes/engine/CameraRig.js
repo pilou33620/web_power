@@ -95,6 +95,8 @@ export class CameraRig {
   clampTarget() {
     const cx = this.e.grid?.cx || 0, cz = this.e.grid?.cz || 0, dx = this.target.x - cx, dz = this.target.z - cz, d = Math.hypot(dx, dz);
     if (d > this.bounds) { this.target.x = cx + dx * this.bounds / d; this.target.z = cz + dz * this.bounds / d; }
+    const g = this.e.grid; if (!g?.anciennes || g.at(this.target.x, this.target.z)) return; // (une carte à la mer rognée, src/ville/bords.js : la vue glisse le long de son bord)
+    let b = null, m = Infinity; for (const c of g.cells) { const k = (c.x - this.target.x) ** 2 + (c.z - this.target.z) ** 2; if (k < m) { m = k; b = c; } } this.target.x = b.x; this.target.z = b.z;
   }
 
   panBy(dx, dz) { this.target.x += dx; this.target.z += dz; this.clampTarget(); this.apply(); }
@@ -158,7 +160,8 @@ export class CameraRig {
 
   _bind() {
     const d = this.dom;
-    d.style.touchAction = 'none';
+    d.style.touchAction = 'none'; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = 'none'; d.style.webkitTapHighlightColor = 'transparent'; // (Safari sélectionnait la vue à l'appui maintenu : un voile bleu)
+    for (const k of ['selectstart', 'dragstart']) d.addEventListener(k, e => e.preventDefault());
     d.addEventListener('contextmenu', e => e.preventDefault());
     d.addEventListener('pointerdown', e => this._down(e));
     d.addEventListener('pointermove', e => this._move(e));
@@ -172,11 +175,17 @@ export class CameraRig {
       const dy = clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -200, 200);
       this.zoomAt(Math.exp(dy * k), e.clientX, e.clientY);
     }, { passive: false });
-    window.addEventListener('keydown', e => { if (e.target.closest?.('input,select,textarea')) return; this.keys.add(e.key.toLowerCase()); });
+    window.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey /* (un raccourci : macOS n'en dit pas la fin) */ || e.target.closest?.('input,select,textarea')) return; this.keys.add(e.key.toLowerCase()); });
     window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => this.keys.clear());
   }
 
+  /** Deux doigts posés : l'écart, l'angle et le point du sol tenus par le geste. */
+  prise() {
+    const [a, b] = [...this.pointers.values()];
+    this.g = { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) };
+    this.grab = this.groundPoint((a.x + b.x) / 2, (a.y + b.y) / 2);
+  }
   _down(e) {
     if (!this.enabled) return;
     d_capture(this.dom, e);
@@ -188,9 +197,7 @@ export class CameraRig {
       this.rotating = e.button === 2 || e.button === 1 || e.shiftKey;
     } else if (this.pointers.size === 2) {
       this.moved = 99; // un geste à deux doigts n'est jamais un « tap »
-      const [a, b] = [...this.pointers.values()];
-      this.g = { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) };
-      this.grab = this.groundPoint((a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.prise();
     }
   }
 
@@ -239,6 +246,7 @@ export class CameraRig {
     // clic droit bref, sans faire tourner la caméra
     if (!cancel && this.pointers.size === 0 && this.moved < 8 && quick && p.btn === 2) this.e.emit('rightclick', { x: e.clientX, y: e.clientY, pointerType: e.pointerType, event: e });
     if (this.pointers.size === 0 && performance.now() - (this._lt || 0) > 80) this.vel.set(0, 0, 0);
+    if (this.pointers.size === 2) this.prise(); // on repasse de 3 doigts à 2
     if (this.pointers.size === 1) { // on repasse à 1 doigt : nouvelle prise
       const q = [...this.pointers.values()][0];
       this.grab = this.groundPoint(q.x, q.y);

@@ -17,7 +17,6 @@ function bruit(x, y) {
 const fbm = (x, y) => .55 * bruit(x, y) + .3 * bruit(x * 2.1 + 9, y * 2.1) + .15 * bruit(x * 4.3, y * 4.3 + 5);
 let g = 1;
 function rnd() { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-const semer = t => { g = t.q * 7919 + t.r * 104729 + 13; };
 const entre = (a, b) => a + rnd() * (b - a);
 let gs = 99; const alea = () => ((gs = (gs * 16807) % 2147483647) / 2147483647);  // hasard de la simulation (événements, pannes)
 
@@ -36,14 +35,6 @@ function nouvelleGrille() {
 }
 const voisins = t => DIRS.map(([a, b]) => T.get(cle(t.q + a, t.r + b))).filter(Boolean);
 const dist = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
-function versHex(x, z) {
-  x += OX; z += OZ;
-  const q = (SQ3 / 3 * x - z / 3) / R, r = (2 / 3 * z) / R, s = -q - r;
-  let rq = Math.round(q), rr = Math.round(r); const rs = Math.round(s);
-  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
-  if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
-  return T.get(cle(rq, rr));
-}
 const coin = (t, i, k = 1) => { const a = Math.PI / 180 * (60 * i - 30); return [t.x + R * k * Math.cos(a), t.z + R * k * Math.sin(a)]; };
 function bordCommun(t, n) {
   const mx = (t.x + n.x) / 2, mz = (t.z + n.z) / 2;

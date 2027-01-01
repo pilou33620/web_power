@@ -14,7 +14,7 @@ function pas(m, silencieux = false) {
   const comb = UNITES.reduce((a, u) => a + (actifU(u) && u.p > 0 ? u.p * .25 * (u.type === 'barrage' ? 2 : prixCombustible(u.type) * (S.evt.gaz > m && (u.type === 'gaz' || u.type === 'tac') ? 1.6 : 1) * (u.type === 'gaz' && rd('ccga') ? .9 : 1)) : 0), 0);
   const carbone = UNITES.reduce((a, u) => a + (actifU(u) ? Math.max(0, u.p) * .25 * co2U(u) / 1e3 : 0), 0) * prixCO2();
   const pv = prixVoisin(m), imp = Math.max(0, IMP.p) * .25 * pv, exp = Math.max(0, -IMP.p) * .25 * pv * (CARTE.exportK || .7) + (rd('h2') ? S.ecretement * .25 * 45 : 0);
-  const opex = UNITES.reduce((a, u) => a + (u.fin ? 0 : u.cap * (TYPES[u.type].opex || 0) * 1e3), 0) / (365 * 96) + e * 12 + eDist * DISTRIB * tarifEre(annee(m)) + LIGNES.reduce((a, l) => a + l.len * ({ 15: 4e3, 63: 20e3, 225: 40e3, 400: 70e3 }[l.kv]), 0) / (365 * 96);
+  const opex = UNITES.reduce((a, u) => a + (u.fin ? 0 : u.cap * (amel(u, 'panneaux') ? .75 : 1) * (TYPES[u.type].opex || 0) * 1e3), 0) / (365 * 96) + e * 12 + eDist * DISTRIB * tarifEre(annee(m)) + LIGNES.reduce((a, l) => a + l.len * ({ 15: 4e3, 63: 20e3, 225: 40e3, 400: 70e3 }[l.kv]), 0) / (365 * 96);
   const rdc = (S.rd.cours ? S.rd.budget : 0) * 1e6 / (365 * 96), prets = S.prets.reduce((a, p) => a + p.annuite, 0) / (365 * 96);
   pasChaleur(m);
   for (const v of VILLES) if (v.tuiles.some(t => t.quartier === 'hopital') && (!v.servie || S.delestage > 1)) v.hopCoupe = (v.hopCoupe || 0) + 15;  // l'hôpital exige une électricité sans coupure
@@ -29,13 +29,13 @@ function pas(m, silencieux = false) {
   // surcharges : la protection déclenche une ligne restée au-delà de 130 % pendant 45 minutes
   for (const b of BR) {
     if (!actifB(b)) continue;
-    if (b.taux > 1.3) { b.sur += 15; if (b.sur >= 45) { b.hs = m + 240; b.sur = 0; log(`Surcharge : ${b.type === 'T' ? b.nom : 'ligne ' + b.nom} déclenchée par ses protections (${nf(b.taux * 100)} %). Réparation en 4 h.`, 'mauvais'); toast(`Déclenchement par surcharge : ${b.type === 'T' ? b.nom : 'ligne ' + b.nom}.`); } }
+    if (b.taux > 1.3) { b.sur += 15; if (b.sur >= 45 / (b.u ? kPanne(b.u) : 1)) { b.hs = m + 240; b.sur = 0; log(`Surcharge : ${b.type === 'T' ? b.nom : 'ligne ' + b.nom} déclenchée par ses protections (${nf(b.taux * 100)} %). Réparation en 4 h.`, 'mauvais'); toast(`Déclenchement par surcharge : ${b.type === 'T' ? b.nom : 'ligne ' + b.nom}.`); } }
     else b.sur = 0;
   }
   if (S.delestage > 1 && !S.delestOn) { S.delestOn = true; log(`Délestage : ${nf(S.delestage)} MW coupés faute de production disponible.`, 'mauvais'); toast(`Délestage de ${nf(S.delestage)} MW : il manque de la production.`); }
   if (S.delestage <= 1) S.delestOn = false;
   for (const v of VILLES) { if (!v.servie && v.etaitServie !== false) { log(`${v.nom} n'est plus alimentée : aucun chemin électrique vers le réseau.`, 'mauvais'); toast(`${v.nom} est privée d'électricité.`); } v.etaitServie = v.servie; }
-  for (const u of UNITES) if (u.fin && m >= u.fin) terminer(u);
+  for (const u of UNITES) { if (u.fin && m >= u.fin) terminer(u); if (u.agr && m >= u.agr) finirNiveau(u); }
   for (const l of LIGNES) if (l.fin && m >= l.fin) { l.fin = 0; dessinerLigne(l); log(`Ligne ${KV[l.kv].nom} ${l.nom} mise sous tension.`, 'bon'); }
   for (const u of UNITES) if (u.panne && u.panne <= m) { u.panne = 0; log(`${u.nom} réparée et recouplée.`, 'bon'); }
   for (const [k, fin] of Object.entries(S.evt)) if (fin && fin <= m) { S.evt[k] = 0; finEvt(k); }
@@ -67,7 +67,7 @@ function minuit(m) {
   if (S.rd.cours) { S.rd.avance += S.rd.budget / 365; const r = RDI[S.rd.cours]; if (S.rd.avance >= r.cout) { S.rd.acquis.push(r.id); S.rd.cours = null; S.rd.avance = 0; log(`R&D : « ${r.nom} » acquise. ${r.effet}.`, 'bon'); toast(`Recherche terminée : ${r.nom}.`, 'ok'); majBarre(); } }
   // pannes et aléas (une vieille centrale tombe plus souvent en panne)
   cassesEau(m); crisesEau(m); accidentEau(m);
-  for (const u of UNITES) if (enService(u) && !TYPES[u.type].r && !TYPES[u.type].fatal && u.type !== 'poste' && u.type !== 'frontiere' && alea() < .0035 * dif.evt * (rd('maint') ? .5 : 1) * (1 + 2 * vieux(u))) { u.panne = m + (1 + Math.floor(alea() * 4)) * 1440; log(`Panne : ${u.nom} s'arrête pour ${Math.round((u.panne - m) / 1440)} jours.`, 'mauvais'); toast(`Panne : ${u.nom} à l'arrêt (−${nf(u.p)} MW).`); }
+  for (const u of UNITES) if (enService(u) && !TYPES[u.type].r && !TYPES[u.type].fatal && u.type !== 'poste' && u.type !== 'frontiere' && alea() < .0035 * dif.evt * (rd('maint') ? .5 : 1) * (1 + 2 * vieux(u)) * kPanne(u)) { u.panne = m + (1 + Math.floor(alea() * 4)) * 1440; log(`Panne : ${u.nom} s'arrête pour ${Math.round((u.panne - m) / 1440)} jours.`, 'mauvais'); toast(`Panne : ${u.nom} à l'arrêt (−${nf(u.p)} MW).`); }
   const mo = date(m).getUTCMonth(), hiver = mo <= 1 || mo === 11, ete = mo >= 5 && mo <= 7;
   if (alea() < (hiver ? .02 : .006) * dif.evt) evenement('tempete');
   if (hiver && alea() < .012 * dif.evt) evenement('froid');
@@ -112,7 +112,7 @@ function nouvelAn(m) {
   S.rapports.push(r); S.anPrec = { ...a }; S.an = nouveauCumul();
   const nv = an + 1;
   // les villes grandissent, de nouveaux villages apparaissent
-  for (const v of [...VILLES]) if (nv >= v.prochaine) croissanceVille(v, r);
+  for (const v of [...VILLES]) { if (nv >= v.prochaine) croissanceVille(v, r); if (nv >= (v.prochNiv ??= nv + 3)) densifierVille(v, r); }
   fonderPeutEtre(r);
   for (const p of S.prets) p.reste--; S.prets = S.prets.filter(p => p.reste > 0); S.dette = S.prets.reduce((s, p) => s + p.capital * p.reste / p.duree, 0);
   if (nv === 2032 && UNITES.some(estCharbon)) log('Loi de sortie du charbon : chaque année de fonctionnement coûte désormais 40 M€ d’amende.', 'alerte');
@@ -127,7 +127,8 @@ function nouvelAn(m) {
 const touche0 = u => { const c = S.eau.acc; return c && c.fin > S.min && (c.id === u.id || (c.genre === 'riviere' && u.type === 'prise' && u.rivI >= c.i)); };
 const statsAnEau = a => ({ crises: a.crises || 0, acc: a.acc || 0, eauServi: 100 * (1 - a.m3m / Math.max(1, a.m3d)), eauConf: 100 * (1 - a.nc / Math.max(1, a.m3)), eauEpure: 100 * (1 - a.ut / Math.max(1, a.eu)) });
 const HAB = { centre: 30000, residentiel: 25000, affaires: 12000, industriel: 8000, hopital: 3000, village: 2500 };
-const habVille = v => v.tuiles.reduce((a, t) => a + HAB[t.quartier], 0);
+const kNiv = t => 1 + .15 * ((t.niv || 1) - 1);  // un quartier de niveau 3 loge et consomme 30 % de plus
+const habVille = v => Math.round(v.tuiles.reduce((a, t) => a + HAB[t.quartier] * kNiv(t), 0));
 const COULEURS_V = ['#ffc94d', '#7cc0f2', '#ff9f8a', '#b8e07b', '#d9a6ff', '#ffb36b', '#8fe3d0', '#f2a1c8'];
 function intervalle(v, r) {
   const a = annee(S.min), base = { capitale: 9, ville: 12, village: 15 }[v.rang], boom = a >= 1946 && a < 1975 ? .6 : a < 1946 ? 1.1 : a >= 2000 ? 1.3 : 1;
@@ -154,15 +155,22 @@ function croissanceVille(v, r) {
   log(`${v.nom} s’agrandit : nouveau ${QUART[type].nom.toLowerCase()} (+${nf(QUART[type].mw * facteurDemande(), 1)} MW).`, 'bon');
   if (v.rang === 'village' && v.tuiles.length >= 3) {  // le village devient une ville : son cœur devient un centre-ville
     const c = v.tuiles.find(x => x.quartier === 'village') || v.centre;
-    c.quartier = 'centre'; jeter(c.grpQ); FUMEES.splice(0, FUMEES.length, ...FUMEES.filter(f => f.q !== c)); dessinerQuartier(c, true);
+    c.quartier = 'centre'; dessinerQuartier(c, true);
     v.rang = 'ville'; v.rayon = 2; v.hab = habVille(v); dessinerFrontieres();
     log(`${v.nom} devient une ville (${nf(v.hab)} habitants).`, 'bon'); toast(`${v.nom} devient une ville.`, 'info');
   }
 }
 function ajouterQuartier(v, t, type, anim) {
-  retirerFerme(t); Object.assign(t, { ville: v, quartier: type, t: 'ville' }); t.top = TERR.ville.h; v.tuiles.push(t); v.hab = habVille(v);
+  retirerFerme(t); Object.assign(t, { ville: v, quartier: type, t: 'ville', niv: 1 }); v.tuiles.push(t); v.hab = habVille(v);
   dessinerQuartier(t, anim); dessinerFrontieres(); majAcceptation(); dessinerMini(); EAU_SALE = true;
-  if (v.tuiles.length === 1 && !BANC_ON) dessinerRoutes(); else if (!BANC_ON) majAmbiance();
+  routesSale = true;
+}
+/** Entre deux extensions, la ville se densifie seule : le moins développé de ses quartiers, au plus près du centre, monte d'un niveau. */
+function densifierVille(v, r) {
+  v.prochNiv = annee(S.min) + Math.max(1, Math.round(intervalle(v, r) / 3));
+  const t = [...v.tuiles].sort((a, b) => (a.niv || 1) - (b.niv || 1) || dist(a, v.centre) - dist(b, v.centre))[0]; if ((t.niv || 1) >= NIV_MAX) return;
+  t.niv = (t.niv || 1) + 1; v.hab = habVille(v); dessinerQuartier(t, true);
+  log(`${v.nom} se densifie : ${QUART[t.quartier].nom.toLowerCase()} de niveau ${t.niv} (${nf(v.hab)} habitants).`, 'bon');
 }
 function fonderPeutEtre(r) {
   if (VILLES.length >= 5) return;

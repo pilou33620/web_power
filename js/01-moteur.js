@@ -1,29 +1,49 @@
-// Le moteur de web_engine_3D (graphismes/rendu : l'interface de web_engine sur le moteur 3D) : il tient le canevas #carte, la caméra et ses gestes, la boucle d'images,
-// le plateau (terrain, nature, rivières, mer, saisons, neige), la météo, l'heure du jour et la brume des terres inexplorées.
+// Le moteur de web_engine_3D (graphismes/engine et graphismes/modeles) : il tient le canevas #carte, la caméra et ses gestes, la boucle d'images, le terrain, la nature,
+// les rivières, le ciel, la météo, les routes et leur trafic, et tous les quartiers, à trois niveaux.
 // Le jeu, en scripts classiques (defer) qui partagent leurs déclarations, s'exécute après ce module, dans l'ordre des balises.
-// Il garde ses unités (une case de 10, carte centrée sur l'origine) : il dessine dans MONDE, un groupe ramené à l'échelle
-// du moteur (une case de 1, la case (0, 0) à l'origine).
-import * as M from '../graphismes/rendu/scene.js';
-import * as plateau from '../graphismes/rendu/plateau.js';
-import * as toon from '../graphismes/rendu/toon.js';
-import * as modernes from '../graphismes/rendu/modernes.js';
-import { appliquerMeteo, forcerHeure, foudreSur } from '../graphismes/rendu/meteo.js';
-import { chantierVivant, piquetGreve, manifAntinucleaire } from '../graphismes/rendu/chantiers.js';
-import { panache, chute, reflets, blackout, retablir, eteint, enBlackout } from '../graphismes/rendu/crises.js';
-import { poserVoie } from '../graphismes/rendu/rail.js';
-import { lueur } from '../graphismes/rendu/nuit.js';
-import { sillage } from '../graphismes/rendu/eau.js';
-import { climat, bouffee } from '../graphismes/rendu/vie.js';
-import { majBrouillard, sansBrouillard } from '../graphismes/rendu/brouillard.js';
-import * as boue from '../graphismes/rendu/boue.js';
-import * as reseaux from '../graphismes/rendu/reseaux.js';
-import { mergeGeometries } from '../graphismes/three/addons/utils/BufferGeometryUtils.js';
+// Il garde ses unités (une case de 10, carte centrée sur l'origine) : ses superpositions (lignes, conduites, anneaux) vont dans MONDE, un groupe ramené
+// à l'échelle du moteur (une case de 1, la case (0, 0) à l'origine).
+import * as THREE from '../graphismes/three/three.module.js';
+import { creerVille } from '../graphismes/engine/Ville.js';
+import { rectGrid } from '../graphismes/engine/hex.js';
+import { FogOfWar } from '../graphismes/engine/FogOfWar.js';
+import { WEATHERS } from '../graphismes/engine/Weather.js';
+import { U } from '../graphismes/engine/shared.js';
+import { setSaison } from '../graphismes/engine/Epoques.js';
+import { pylone, poste } from '../graphismes/engine/Lignes.js';
+import { installerModeles } from '../graphismes/modeles/index.js';
 
-const MONDE = new M.THREE.Group();
-MONDE.scale.setScalar(0.1);
-M.scene.add(MONDE);
+const COLS = 30, ROWS = 21; // (la grille du jeu, 01-outils.js : la case i du moteur est LISTE[i])
+const QUALITES = { leger: 'basse', normal: 'moyenne', riche: 'haute' }, CLE_Q = 'gridmaster-qualite';
+const lireQ = () => { try { return new URLSearchParams(location.search).get('qualite') || localStorage.getItem(CLE_Q); } catch { return null; } };
+const qualite = { niveau: QUALITES[lireQ()] ? lireQ() : matchMedia('(pointer: coarse)').matches ? 'leger' : 'normal' };
 
-window.THREE = M.THREE;
-window.mergeGeometries = mergeGeometries;
-window.MOTEUR = { ...M, MONDE, plateau, toon, modernes, reseaux, appliquerMeteo, forcerHeure, climat, bouffee, majBrouillard, sansBrouillard, boue, foudreSur, chantierVivant, piquetGreve, poserVoie, lueur, sillage,
-  manifAntinucleaire, panache, chute, reflets, blackout, retablir, eteint, enBlackout };
+const canvas = document.getElementById('carte'), g = rectGrid(COLS, ROWS);
+for (const c of g.cells) c.h = 0.14;
+const e = creerVille(canvas.parentElement, g, { canvas, quality: QUALITES[qualite.niveau], reglages: { dof: false } });
+for (const w of Object.values(WEATHERS)) w.fog *= 0.35; // (la carte se joue : elle reste lisible par tous les temps)
+e.terrain.brown = 0; // (lacs et rivière en eau claire)
+e.ambiance.speed = 0; // (l'heure est celle du jeu)
+e.fow = e.add(new FogOfWar(e)); e.fow.reveal = () => {}; // (un quartier posé ne découvre pas les terres d'à côté)
+const NATURE = e.vegetation.scale = 0.4; // (des arbres à l'échelle des immeubles des quartiers : les installations restent visibles)
+installerModeles(e, [], { graine: 'gridmaster', nature: NATURE });
+
+/** Une nouvelle carte sur la même grille : cases = [{ h, biome, lake, brume }…] dans l'ordre des cases, chaines = les rivières ([indices] de la source à la mer). */
+function monde(cases, chaines, graine) {
+  for (const c of [...g.cells]) { if (c.building) e.ville.retirer(c); c.road = false; }
+  e.rails.clear(); e.vehicles.clear(); e.rivers.portes.clear(); e.reseaux.set({}); e.pollution.vider();
+  g.cells.forEach((c, i) => Object.assign(c, { building: null, road: false, rail: false, river: false, mer: false, reserve: false, ligne: undefined, moist: 0.5 }, cases[i], { temp: cases[i].lake ? 0.1 : 0.5 }));
+  g.seed = graine; g.chains = chaines;
+  e.terrain.build(g); e.rivers.build(chaines); e.liaisons.dirty = true;
+  e.vegetation.populate(g, graine); e.clouds.layout(g, graine); e.horizon.build(g, graine); e.roads.rebuild();
+  e.fow.init(g); g.cells.forEach((c, i) => { e.fow.explored[i] = cases[i].brume ? 0 : 1; }); e.fow.setOn(true);
+  e.modeles.recommencer();
+}
+
+e.add({ update() { const f = e.scene.fog; f.near *= 1.8; f.far *= 1.8; U.uHFog.value *= 0.45; } }); // (après l'ambiance : moins de voile, la région se regarde d'un seul coup d'œil)
+const MONDE = new THREE.Group(); MONDE.scale.setScalar(0.1); e.scene.add(MONDE);
+window.THREE = THREE;
+window.MOTEUR = {
+  e, canvas, MONDE, monde, pylone, poste, qualite, saison: (s) => setSaison(e, s),
+  reglerQualite(n) { if (!QUALITES[n]) return; qualite.niveau = n; e.setQuality(QUALITES[n]); e.setReglages({ dof: false }); try { localStorage.setItem(CLE_Q, n); } catch { /* stockage refusé : le choix vaut pour cette visite */ } },
+};

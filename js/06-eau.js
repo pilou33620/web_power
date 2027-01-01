@@ -21,7 +21,7 @@ const ETAPES = {
 };
 const etapeOk = k => annee(S.min) >= ETAPES[k].an && (!ETAPES[k].rd || rd(ETAPES[k].rd));
 const REUT = { step: [12000, 6], lagunage: [800, .5] };  // réutilisation : m³/j fournis, équipement en M€
-const ehU = u => TYPES[u.type].eh * (u.type === 'step' && rd('bioMB') ? 1.5 : 1);
+const ehU = u => TYPES[u.type].eh * nU(u) * (u.type === 'step' && rd('bioMB') ? 1.5 : 1);
 // m3 : capacité en m³/j ; stock en m³ ; eh : équivalents-habitants ; kwh par m³ ; opexE en k€/an
 Object.assign(TYPES, {
   source: { role: 'captage', qual: 'source', nom: 'Captage de source', court: 'Source', m3: 1500, capex: .4, delai: 4, opexE: 8, kwh: 0, ok: t => t.t === 'colline' || voisins(t).some(n => n.t === 'montagne'), non: 'Collines ou pied de montagne', pot: 'nappe', an: 1900 },
@@ -39,7 +39,7 @@ Object.assign(TYPES, {
 const ORDRE_EAU = ['source', 'forage', 'prise', 'potab', 'chateau', 'reservoir', 'pompage', 'lagunage', 'forageP', 'step', 'dessal'];
 for (const k of ORDRE_EAU) Object.assign(TYPES[k], { r: 'eau', f: null, mw: 0, groupe: 'eau' });
 const estEauU = u => TYPES[u.type]?.r === 'eau';
-const capTexte = ty => (ty.m3 ? `${nf(ty.m3)} m³/j` : ty.stock ? `${nf(ty.stock)} m³` : ty.eh ? `${nf(ty.eh)} hab.` : ty.tj ? `${nf(ty.tj)} t/j` : ty.volume ? `${nf(ty.volume / 1000)} kt` : '');
+const capTexte = (ty, n = 1) => (ty.m3 ? `${nf(ty.m3 * n)} m³/j` : ty.stock ? `${nf(ty.stock * n)} m³` : ty.eh ? `${nf(ty.eh * n)} hab.` : ty.tj ? `${nf(ty.tj * n)} t/j` : ty.volume ? `${nf(ty.volume * n / 1000)} kt` : '');  // n : niveau
 const ORDRE_CAPT = { source: 0, forage: 1, prise: 2, forageP: 3, dessal: 4 };  // on appelle d'abord l'eau la moins chère
 
 // ------------------------------------------------------------ conduites : graphe d'arêtes entre hexagones voisins
@@ -156,14 +156,14 @@ function pasEau(m) {
     const capt = U.filter(u => TYPES[u.type].role === 'captage').sort((x, y) => ORDRE_CAPT[x.type] - ORDRE_CAPT[y.type]);
     let dispo = 0;
     for (const u of capt) {
-      const ty = TYPES[u.type], q = ty.qual; let c = ty.m3 / 96 * alimente(u) * (q === 'riviere' && S.evt.secheresse > m && E.prioRiv === 'centrales' ? .6 : 1);  // en sécheresse, la rivière va d'abord aux centrales si on l'a décidé
+      const ty = TYPES[u.type], q = ty.qual; let c = ty.m3 * nU(u) / 96 * alimente(u) * (q === 'riviere' && S.evt.secheresse > m && E.prioRiv === 'centrales' ? .6 : 1);  // en sécheresse, la rivière va d'abord aux centrales si on l'a décidé
       if (q === 'source') c *= clamp(.35 + .65 * w.debit, .2, 1);
       if (q === 'nappe') c *= clamp(E.nappe / .35, 0, 1);
       if (q === 'profonde') c *= clamp(E.profonde / .2, 0, 1);
       if (q === 'riviere') c = Math.min(c, dispoRiv(u.rivI));
       u.qmax = c; dispo += c;
     }
-    const volMax = stocks.reduce((s, u) => s + TYPES[u.type].stock, 0), vol = stocks.reduce((s, u) => s + TYPES[u.type].stock * u.niv, 0);
+    const volMax = stocks.reduce((s, u) => s + TYPES[u.type].stock * nU(u), 0), vol = stocks.reduce((s, u) => s + TYPES[u.type].stock * nU(u) * u.niv, 0);
     const besoin = d / (1 - C.fuite) * (C.pression ? 1 : .8), servi = Math.min(besoin, dispo + vol);
     let reste = Math.min(dispo, servi + (volMax - vol)); const prod = reste;  // le surplus remplit les châteaux d'eau
     for (const u of capt) { u.q = Math.min(u.qmax, reste); reste -= u.q; if (TYPES[u.type].qual === 'riviere') preleve[u.rivI] += u.q; if (TYPES[u.type].qual === 'nappe') pompeNappe += u.q; if (TYPES[u.type].qual === 'profonde') pompeProf += u.q; }
@@ -174,9 +174,9 @@ function pasEau(m) {
     const parts = [], file = [];
     for (const u of capt) if (u.q > 0) { const v = brute(u, w, a); (['riviere', 'nappe'].includes(TYPES[u.type].qual) ? file : parts).push([u.q, v, u]); }
     file.sort((x, y) => (TYPES[x[2].type].qual === 'riviere' ? 0 : 1) - (TYPES[y[2].type].qual === 'riviere' ? 0 : 1));
-    let kwh = capt.reduce((s, u) => s + (u.q || 0) * TYPES[u.type].kwh, 0) + (pompe ? servi * .25 : 0);
+    let kwh = capt.reduce((s, u) => s + (u.q || 0) * TYPES[u.type].kwh, 0) + (pompe ? servi * .25 * .85 ** (Math.max(...U.filter(u => u.type === 'pompage').map(nU)) - 1) : 0);
     for (const p of U.filter(u => u.type === 'potab')) {
-      let c = TYPES.potab.m3 / 96; p.q = 0;
+      let c = TYPES.potab.m3 * nU(p) / 96; p.q = 0;
       while (c > 1e-6 && file.length) { const x = file[0], k = Math.min(c, x[0]); parts.push([k, traiter(x[1], p.etapes || ['sable'])]); x[0] -= k; c -= k; p.q += k; if (x[0] <= 1e-6) file.shift(); }
       kwh += p.q * TYPES.potab.kwh; r.opex += p.q * .03;
     }
@@ -212,7 +212,7 @@ function pasEau(m) {
   const rech = (mo <= 2 || mo >= 10 ? 1.6 : mo >= 5 && mo <= 8 ? .35 : 1) * w.debit;
   E.nappe = clamp(E.nappe + (80000 / 96 * rech - pompeNappe) / 4e7, 0, 1); E.profonde = clamp(E.profonde + (6000 / 96 - pompeProf) / 8e7, 0, 1);  // nappe alluviale ≈ 30 hm³ rechargés par an ; nappe profonde : réserve lente
   // coûts fixes : ouvrages et entretien des conduites ; amendes après la directive de 1991
-  r.opex += UNITES.reduce((s, u) => s + (estEauU(u) && !u.fin ? TYPES[u.type].opexE * 1e3 : 0), 0) / (365 * 96) + ARETES.size * 2000 / (365 * 96);
+  r.opex += UNITES.reduce((s, u) => s + (estEauU(u) && !u.fin ? TYPES[u.type].opexE * 1e3 * kOpex(u) : 0), 0) / (365 * 96) + ARETES.size * 2000 / (365 * 96);
   if (a >= 1992) r.amendes += r.nonTraite * .5;
   if (a >= 1976) r.amendes += r.nc * .2;
   E.taux = r.dem > 0 ? 1 - r.manque / r.dem : 1; E.conf = r.livre > 0 ? 1 - r.nc / r.livre : 1; E.epure = r.usees > 0 ? 1 - r.nonTraite / r.usees : 1;

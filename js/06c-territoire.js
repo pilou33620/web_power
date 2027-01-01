@@ -72,12 +72,12 @@ const coutCrise = () => Math.max(.2e6 * kDec(), (S.anPrec?.ventes || 0) * .006);
 
 // ------------------------------------------------------------ vieillissement : chaque bâtiment s'use, tombe plus souvent en panne et gêne davantage
 const DUREES = { eolien: 25, solaire: 25, offshore: 25, batterie: 15, tac: 30 };
-const dureeU = u => DUREES[u.type] || (TYPES[u.type].r === 'dechets' ? 30 : 40);
+const dureeU = u => (DUREES[u.type] || (TYPES[u.type].r === 'dechets' ? 30 : 40)) * (amel(u, 'atelier') ? 1.5 : 1);
 const ageU = u => Math.max(0, (S.min - (u.debut || 0)) / (365 * 1440));
 const usureU = u => clamp(ageU(u) / dureeU(u), 0, 1.5);
 const etatU = u => (usureU(u) > 1 ? ['vétuste', '--rouge'] : usureU(u) > .7 ? ['usé', '--orange'] : ['bon état', '--vert']);
 const vieux = u => Math.max(0, usureU(u) - .7) / .8;  // 0 jusqu'à 70 % de la durée de vie, 1 au-delà de la fin de vie
-const coutRenov = u => TYPES[u.type].capex * .4;
+const coutRenov = u => TYPES[u.type].capex * nU(u) * .4;
 function renover(u) {
   if (u.fin || u.type === 'frontiere') return 'Impossible.';
   const c = coutRenov(u) * 1e6; S.argent -= c; S.an.capex += c; u.debut = S.min;
@@ -86,7 +86,7 @@ function renover(u) {
 // fin de vie : une décharge fermée doit être surveillée 30 ans ; un réacteur se démantèle
 function finDeVie(u) {
   if (u.type === 'decharge') { (S.suivis = S.suivis || []).push({ nom: u.nom, fin: annee(S.min) + 30, cout: .15e6 }); log(`${u.nom} fermée : 30 ans de surveillance des jus et des gaz (${euros(.15e6 * kDec())} par an).`, 'alerte'); }
-  if (['nucleaire', 'smr'].includes(u.type)) { const c = TYPES[u.type].capex * .3e6; S.argent -= c; S.an.capex += c; log(`Démantèlement de ${u.nom} : ${nf(c / 1e6)} M€.`, 'alerte'); }
+  if (['nucleaire', 'smr'].includes(u.type)) { const c = TYPES[u.type].capex * nU(u) * .3e6; S.argent -= c; S.an.capex += c; log(`Démantèlement de ${u.nom} : ${nf(c / 1e6)} M€.`, 'alerte'); }
 }
 const coutSuivis = () => (S.suivis || []).filter(s => s.fin > annee(S.min)).reduce((t, s) => t + s.cout, 0) * kDec();
 
@@ -99,16 +99,16 @@ function alimente(u) {  // 1 : tourne ; .5 : sur les groupes électrogènes du p
   return !vs.length || vs.some(v => v.servie) ? 1 : S.crise ? .5 : 0;
 }
 
-const partCentre = () => VILLES.reduce((s, v) => s + v.tuiles.filter(t => t.quartier === 'centre').length * HAB.centre, 0) / habTot();
+const partCentre = () => VILLES.reduce((s, v) => s + v.tuiles.reduce((n, t) => n + (t.quartier === 'centre' ? kNiv(t) : 0), 0) * HAB.centre, 0) / habTot();
 // ------------------------------------------------------------ déchets dangereux de l'industrie : à traiter à part, sinon stockés sur place
 const ddJour = () => VILLES.reduce((s, v) => s + v.tuiles.filter(t => t.quartier === 'industriel').length, 0) * .4 * sstep(1930, 1975, annee(S.min));
 function jourDangereux(m) {  // appelé par la journée des déchets ; renvoie [traité, coût]
-  const D = S.dec, cap = UNITES.filter(u => u.type === 'dangereux' && !u.fin && !(u.panne > m)).reduce((s, u) => s + TYPES.dangereux.tj * alimente(u), 0);
+  const D = S.dec, cap = UNITES.filter(u => u.type === 'dangereux' && !u.fin && !(u.panne > m)).reduce((s, u) => s + TYPES.dangereux.tj * nU(u) * alimente(u), 0);
   D.dd = (D.dd || 0) + ddJour(); const x = Math.min(D.dd, cap); D.dd -= x;
-  for (const u of UNITES) if (u.type === 'dangereux') u.q = cap ? x * TYPES.dangereux.tj / cap : 0;
+  for (const u of UNITES) if (u.type === 'dangereux') u.q = cap ? x * TYPES.dangereux.tj * nU(u) / cap : 0;
   if (annee(m) >= TYPES.dangereux.an && D.dd > 300 && !(S.eau.acc && S.eau.acc.fin > m) && RIV.length && alea() < D.dd / 4e5 * (S.crise ? .5 : 1)) {  // fuite d'un stock de fûts vers la rivière
     const v = VILLES.find(v => v.tuiles.some(t => t.quartier === 'industriel')) || VILLES[0], i = v ? rivProche(v.centre) : null;
     if (i !== null) { S.eau.acc = { genre: 'riviere', i, fin: m + 4 * 1440 * (S.crise ? .5 : 1), nom: 'Fuite de fûts de déchets dangereux', lieu: v.nom }; S.an.acc++; log(`Des fûts de déchets dangereux stockés à ${v.nom} fuient dans la rivière. Construisez un centre de traitement des déchets dangereux.`, 'mauvais'); toast('Fuite de déchets dangereux dans la rivière !'); }
   }
-  return [x, x * TYPES.dangereux.opexT * kDec(annee(m)) + (annee(m) >= 1990 ? D.dd * .5 : 0)];  // amendes sur le stock à partir de 1990
+  return [x, x * TYPES.dangereux.opexT * kSite('dangereux') * kDec(annee(m)) + (annee(m) >= 1990 ? D.dd * .5 : 0)];  // amendes sur le stock à partir de 1990
 }

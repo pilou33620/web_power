@@ -91,7 +91,7 @@ function survoler(t, cx, cy) {
   if (t.brume) h = '<b>Terres inexplorées</b><br>Hors de la région concédée';
   else if (mode && mode !== 'ligne') {
     const r = raison(t, mode);
-    if (fantT !== t) { enleverFantome(); if (!r) { fant = modele(t, mode, FANT); fantT = t; } }
+    if (fantT !== t) { enleverFantome(); if (!r) { fant = apercuQ(mode, t); fantT = t; } }
     h = `<b>${nomTuile(t)}</b><br>${r ? `<span class="non">✕ ${r}</span>` : `<span class="oui">✓ ${TYPES[mode].nom}</span> · ${potTexte(t, TYPES[mode].pot)}${recours(t) ? `<br><span class="non">${textesRecours[recours(t)]}</span>` : ''}`}`;
   } else if (mode === 'ligne') {
     const r = finValide(t, kvMode);
