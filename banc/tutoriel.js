@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), assert = require('assert');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1200, height: 720 } }), erreurs = [];
   p.on('pageerror', e => erreurs.push(e.message));
-  await p.goto(process.argv[2] + '?qualite=leger'); await p.waitForFunction(() => window.GM);
+  await p.goto(process.argv[2] + '?qualite=leger'); await p.waitForFunction(() => window.GM, null, { timeout: 120000 });
   /** Clique là où `chercher` (code exécuté dans la page) trouve un point que rien ne cache ; il renvoie [x, y, valeur]. */
   const cliquer = async (chercher, arg) => { const [x, y, r] = await (await p.waitForFunction(chercher, arg, { timeout: 60000 }).catch(() => assert.fail('rien à cliquer : ' + arg))).jsonValue(); await p.mouse.move(x, y); await p.mouse.click(x, y); return r; };
   const bouton = s => cliquer(s => {

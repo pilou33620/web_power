@@ -197,13 +197,14 @@ function lancerGuide() {
 }
 function majGuide() {
   const g = $('#guide'); if (!g) return;
-  const e = GUIDE[S.tuto?.i]; if (!e || BANC_ON) { g.hidden = true; g.innerHTML = g.dataset.h = ''; return; }
+  const e = GUIDE[S.tuto?.i]; if (!e || BANC_ON) { g.hidden = true; g.innerHTML = g.dataset.h = g.dataset.i = ''; return; }
   if (S.tuto.vu !== S.tuto.i) { S.tuto.vu = S.tuto.i; e.debut?.(); }  // la situation de l'étape se met en place quand on y arrive
   if (e.ok && e.ok()) { S.tuto.i++; toast(`Étape réussie : ${e.t}.`, 'ok'); return majGuide(); }
   const html = `${e.cible ? `<style>${e.cible} { outline: 4px solid var(--vert); outline-offset: -4px; }</style>` : ''}<span class="g-etape">Tutoriel · ${e.r} · ${S.tuto.i + 1}/${GUIDE.length}</span><h3>${e.t}</h3><p>${(e.l.call ? e.l() : e.l).replace(/« /g, '«&nbsp;').replace(/ »/g, '&nbsp;»')}</p><div class="jauge"><i style="width:${S.tuto.i / (GUIDE.length - 1) * 100}%"></i></div>
     <div class="btns">${e.bouton ? `<button type="button" class="btn petit" data-act="guide-montrer">${e.bouton[0]}</button>` : ''}${e.suivant ? `<button type="button" class="btn petit" data-act="guide-suivant">${e.fin ? 'Terminer' : 'Suivant'}</button>` : ''}<button type="button" class="btn petit secondaire" data-act="guide-quitter">Quitter le tutoriel</button></div>`;
   g.hidden = false;
-  if (g.dataset.h !== html) { g.innerHTML = html; g.dataset.h = html; montrerCible(); }
+  if (g.dataset.h !== html) { g.innerHTML = html; g.dataset.h = html; }
+  if (g.dataset.i !== String(S.tuto.i)) { g.dataset.i = S.tuto.i; montrerCible(); }  // à l'arrivée sur l'étape seulement : un texte qui change ne fait pas défiler la barre sous le doigt
 }
 function tuto(sujet = 'elec', i = 0) {
   const L = TUTO[sujet], e = L[i];
