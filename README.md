@@ -158,6 +158,7 @@ Ce qui relie les trois réseaux et leurs habitants (`js/06c-territoire.js`) :
 - **Réseau de chaleur** (outil Chaleur, vues Électricité et Déchets) : un tuyau orange relie une centrale thermique, un incinérateur ou un méthaniseur à une ville. La chaleur se vend et remplace une partie du chauffage électrique l'hiver.
 - **Quartiers aux attentes différentes** : le centre-ville veut au moins 3 passages par semaine et pas de bruit ; la zone industrielle produit des déchets dangereux à traiter à part (centre de traitement), sinon les fûts stockés finissent par fuir dans la rivière ; l'hôpital ne supporte aucune coupure d'électricité.
 - **Fêtes et vacances** : fête nationale, vacances d'été (plus de monde sur la côte et l'île, moins ailleurs), fêtes de fin d'année. Plus de déchets et d'eau à ces dates ; renforts saisonniers (camions et bacs loués 30 jours).
+- **Coupures** : une panne fait chuter la satisfaction, puis s'oublie peu à peu (la moitié en trois semaines). Sous 15 % pendant quatre mois, la concession est retirée.
 - **Élections municipales** tous les 6 ans à partir de 2002 : le maire est réélu si la satisfaction dépasse 50 %, et fixe une priorité pour le mandat (ville propre, électricité pour tous, eau moins chère, chauffage urbain, zéro décharge, sortie du charbon). Tenue : prime et habitants satisfaits ; manquée : habitants déçus.
 - **Plan de crise** (onglet Région) : camions de réserve, groupes électrogènes, citernes, équipes d'astreinte. Coûte chaque année, mais grèves, tempêtes, pollutions, coupures d'hôpital et coupures en cascade comptent deux fois moins.
 - **Vieillissement** : chaque bâtiment a une durée de vie (25 à 40 ans). Usé, il tombe plus souvent en panne et gêne davantage ; on le rénove (40 % de son prix) ou on le démantèle (une décharge fermée reste 30 ans sous surveillance, un réacteur coûte 30 % de son prix à démanteler).
@@ -270,4 +271,4 @@ Options disponibles :
 
 Le programme écrit `banc-resultats.json` et `banc-rapport.md`. Les résultats de référence sont dans [`banc/rapport-reference.md`](banc/rapport-reference.md).
 
-Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes et la sauvegarde.
+Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes, la sauvegarde et l'oubli des pannes.
