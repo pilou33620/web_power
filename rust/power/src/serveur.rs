@@ -47,7 +47,7 @@ fn statique(chemin: &str) -> Option<String> {
     let ok = match dossier {
         "" => nom == "index.html",
         "css" => nom.strip_suffix(".css").is_some_and(|b| mot(b, false)),
-        "js" | "graphismes/engine" | "graphismes/engine/specialites" | "graphismes/modeles" | "graphismes/modeles/quartiers" | "graphismes/modeles/arbres" => nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
+        "js" | "graphismes/engine" | "graphismes/engine/specialites" | "graphismes/modeles" | "graphismes/modeles/quartiers" | "graphismes/modeles/arbres" | "graphismes/ville" | "graphismes/ville/ia" => nom.strip_suffix(".js").is_some_and(|b| mot(b, false)),
         "graphismes/three" | "graphismes/three/addons/utils" => nom.strip_suffix(".js").is_some_and(|b| mot(b, true)),
         // les trains et leur palette
         "graphismes/assets/kenney/train-kit" => nom.strip_suffix(".glb").is_some_and(|b| mot(b, false)),
@@ -404,6 +404,23 @@ mod essais {
             assert!(rep.contains(e), "{e}");
         }
         assert!(!rep.contains("Cache-Control: no-store\r\n"), "un seul Cache-Control");
+        // tout ce qu'importe le moteur, de proche en proche, est servi
+        let (mut pile, mut vus) = (vec![racine().join("js/01-moteur.js")], std::collections::HashSet::new());
+        while let Some(f) = pile.pop() {
+            let f = f.canonicalize().unwrap_or_else(|e| panic!("{} : {e}", f.display()));
+            if !vus.insert(f.clone()) {
+                continue;
+            }
+            let rel = f.strip_prefix(racine().canonicalize().unwrap()).unwrap().to_string_lossy().replace('\\', "/");
+            assert!(statique(&format!("/{rel}")).is_some(), "{rel} est importé mais refusé");
+            for l in std::fs::read_to_string(&f).unwrap().lines() {
+                let import = l.split_once("from '").or_else(|| l.split_once("import('")).and_then(|(_, r)| r.split_once('\'')).map(|(c, _)| c);
+                if let Some(c) = import.filter(|c| c.starts_with('.')) {
+                    pile.push(f.parent().unwrap().join(c));
+                }
+            }
+        }
+        assert!(vus.len() > 50, "{} modules suivis", vus.len());
         // chaque type de la table : 200 avec son Content-Type
         for (c, t) in [("/", "text/html"), ("/css/style.css", "text/css"), ("/js/01-moteur.js", "text/javascript")] {
             let rep = demander(port, "GET", c, &hote);

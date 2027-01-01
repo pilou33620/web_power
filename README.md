@@ -225,7 +225,7 @@ Les scripts sont des scripts classiques chargés dans l'ordre de leur numéro : 
 
 **Le moteur et le jeu :** le moteur de web_engine_3D compte une case pour 1 et place la case (0, 0) à l'origine ; le jeu garde ses unités (une case de 10, carte centrée) et dessine dans `MONDE`, un groupe ramené à l'échelle du moteur. Le plateau, la caméra, la météo, l'heure du jour et la brume des terres inexplorées sont ceux du moteur ; le jeu leur donne sa carte, son horloge et sa météo.
 
-Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*.js` et les modules du moteur (`graphismes/engine/`, `graphismes/modeles/`, `graphismes/three/`) avec les modèles de trains (`graphismes/assets/`).
+Le serveur (`rust/power/src/serveur.rs`) ne sert que la page, `css/*.css`, `js/*.js` et les modules du moteur (`graphismes/engine/`, `graphismes/modeles/`, `graphismes/ville/`, `graphismes/three/`) avec les modèles de trains (`graphismes/assets/`).
 
 ## Banc d'équilibrage
 
