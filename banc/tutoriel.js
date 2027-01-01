@@ -33,6 +33,8 @@ const { chromium } = require('playwright'), assert = require('assert');
   await etape('Posez un château d’eau'); const chateau = await poser('chateau');
   await etape('Tracez les conduites'); await relier('conduite', `t.k === '${forage}'`, VILLE); await p.waitForFunction(() => VILLES[0].res && !mode);
   await etape('Tracez les conduites'); n--; await relier('conduite', `t.k === '${chateau}'`, VILLE);  // le château d'eau n'est pas encore relié : l'étape attend
+  await etape('Couvrez tous les besoins');
+  while (await p.evaluate(() => eauReliee() < eauVoulue())) { const avant = await p.evaluate(() => eauReliee()), f = await poser('forage'); await relier('conduite', `t.k === '${f}'`, VILLE); await p.waitForFunction(a => eauReliee() > a, avant); }
   await etape('Posez une station d’épuration'); const step = await poser('step');
   await etape('Tracez l’égout'); await relier('egout', VILLE, `t.k === '${step}'`);
   await etape('Regardez l’onglet Eau'); await montrer();
