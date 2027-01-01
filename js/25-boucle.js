@@ -3,13 +3,23 @@
 S = etatInitial('normal');
 genererCarte(carteDef('valmont'));
 // une image : appelée par la boucle du moteur, après la caméra et avant le rendu
-let rafraichi = 0, fEch = 0, image = 0;
+let rafraichi = 0, auPanneau = false, fEch = 0, image = 0;
+/** Un appareil trop lent passe en qualité légère : moins de 25 images par seconde en moyenne pendant 8 s, hors chargement et onglet caché ; jamais si le joueur a choisi sa qualité. */
+const lent = { t: 0, n: 0, avant: 0 };
+function surveiller(maintenant) {
+  const d = Math.min(1000, maintenant - lent.avant), Q = MOTEUR.qualite; lent.avant = maintenant;  // (1 s au plus : le retour d'un onglet caché compte à peine)
+  if (Q.choisie || Q.niveau === 'leger' || !E3.modeles.pret) return;
+  lent.t += d; lent.n++; if (lent.t < 8000) return;
+  const ips = lent.n / lent.t * 1000; lent.t = lent.n = 0;
+  if (ips < 25) { MOTEUR.reglerQualite('leger'); toast('Images trop lentes : les graphismes passent en qualité légère. Vous pouvez la changer dans le menu.', 'info'); }
+}
 function tic(dt0) {
   const maintenant = performance.now(), dt = Math.min(dt0, .05); suivreCam();
   if (BANC_ON) return;
+  surveiller(maintenant);
   if (S.enJeu && !S.pause) {
     let dm = dt * VITESSES[S.vit][0], prochain = Math.floor(S.min / 15 + 1) * 15;
-    let n = 0; while (dm > 1e-9 && n < 400) { const d = Math.min(dm, prochain - S.min); S.imb = integrer(d); S.min += d; dm -= d; if (S.min >= prochain - 1e-6) { S.min = prochain; pas(S.min); prochain += 15; n++; if (S.pause) break; } }  // la simulation ralentit si l'ordinateur ne suit pas
+    let n = 0; while (dm > 1e-9 && n < 400 && (n % 16 || !n || performance.now() - maintenant < 12)) { const d = Math.min(dm, prochain - S.min); S.imb = integrer(d); S.min += d; dm -= d; if (S.min >= prochain - 1e-6) { S.min = prochain; pas(S.min); prochain += 15; n++; if (S.pause) break; } }  // la simulation ralentit si l'ordinateur ne suit pas (12 ms par image au plus) : l'image, elle, reste fluide
   }
   const k = 1.9 / Math.max(150, S.charge) * (rd('gridf') ? .5 : 1) * (rd('volants') ? .75 : 1);
   const cibleF = 50 + clamp(S.imb || 0, -400, 400) * k - (S.delestage > 1 ? .85 + Math.min(.4, S.delestage / Math.max(1, S.charge)) : 0) + (DOUX ? 0 : .012 * Math.sin(maintenant / 700) + .006 * Math.sin(maintenant / 230));
@@ -20,9 +30,11 @@ function tic(dt0) {
   animParticules(dt); animEau(dt); placerEtiquettes();
   majRiviere(); majLignes();
   if (image++ % 8 === 0) majMini();
-  if ((rafraichi += dt) > .25) {
-    rafraichi = 0; hud(); couleurCables(); if (routesSale) { routesSale = false; dessinerRoutes(); }
-    if (S.onglet !== 'carte' && !document.querySelector('#contenu-panneau :hover') && !document.querySelector('#contenu-panneau :focus')) ouvrir(S.onglet, true);
+  // le bandeau et le panneau, quatre fois par seconde chacun, jamais dans la même image
+  if ((rafraichi += dt) > .125) {
+    rafraichi = 0;
+    if (auPanneau = !auPanneau) { hud(); couleurCables(); if (routesSale) { routesSale = false; dessinerRoutes(); } }
+    else if (S.onglet !== 'carte' && !document.querySelector('#contenu-panneau :hover') && !document.querySelector('#contenu-panneau :focus')) ouvrir(S.onglet, 'auto');
   }
 }
 majBarre(); majLentilles(); majLentille();

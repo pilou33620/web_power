@@ -83,7 +83,7 @@ function minuit(m) {
   if (d.getUTCMonth() === 0 && d.getUTCDate() === 1) nouvelAn(m);
   if (S.argent < -seuilFaillite() && !S.fini) finPartie('faillite');
   else if (!S.fini) { S.joursColere = S.sat < 15 ? (S.joursColere || 0) + 1 : 0; if (S.joursColere === 30) { log('La population gronde : la satisfaction est sous 15 %. Sans amélioration dans trois mois, la concession vous sera retirée.', 'mauvais'); toast('Satisfaction sous 15 % : vous avez trois mois pour redresser la situation.'); } if (S.joursColere >= 120) finPartie('revocation'); }
-  sauver();
+  if (S.pause || performance.now() - sauveA > 5000) sauver();  // (à un mois par seconde, trente sauvegardes par seconde figeaient l'image)
 }
 function evenement(k) {
   const m = S.min;

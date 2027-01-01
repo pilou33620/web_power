@@ -40,12 +40,14 @@ function nouvellePartie(diff, def = carteDef('valmont')) {
   sauver();
 }
 const CLE = 'gridmaster-campagne-v2', VERSION_PARTIE = 2;  // v2 : installations et villes en quartiers, à trois niveaux
-let sauverKO = false;  // prévient une seule fois quand le navigateur refuse d'enregistrer
+let sauverKO = false, sauveA = 0;  // prévient une seule fois quand le navigateur refuse d'enregistrer ; l'heure de la dernière sauvegarde
 function sauver() {
   if (!S?.enJeu || BANC_ON) return;
+  sauveA = performance.now();
   try { localStorage.setItem(CLE, JSON.stringify(donneesPartie())); if (sauverKO) { sauverKO = false; log('La sauvegarde automatique fonctionne de nouveau.', 'bon'); } }
   catch (e) { if (!sauverKO) { sauverKO = true; log('Sauvegarde automatique impossible : le navigateur refuse d’enregistrer (navigation privée ou stockage plein). Exportez la partie depuis le menu pour ne pas la perdre.', 'mauvais'); toast('La partie n’est plus enregistrée : exportez-la depuis le menu.'); } }
 }
+document.addEventListener('visibilitychange', () => { if (document.hidden) sauver(); });  // (onglet quitté ou fermé entre deux sauvegardes)
 function donneesPartie() {
   const d = { version: VERSION_PARTIE, debut: AN0, S: { ...S, hist: S.hist.slice(-96), fhist: undefined, D: undefined }, uid, gs, carte: CARTE,
     unites: UNITES.map(u => ({ id: u.id, type: u.type, k: u.t.k, nom: u.nom, dispo: u.dispo, panne: u.panne, fin: u.fin, debut: u.debut, soc: u.soc, mode: u.mode, niv: u.niv, etapes: u.etapes, reut: u.reut, rempli: u.rempli, amelio: u.amelio, niveau: u.niveau, agr: u.agr, agrD: u.agrD })),
