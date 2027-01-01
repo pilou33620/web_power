@@ -121,7 +121,7 @@ export class Terrain {
   /** Couleur du dessus d'une cellule (avec variation douce). */
   topColor(c, rng) {
     const b = BIOMES[c.biome] || BIOMES.grass;
-    let hex = b.top;
+    let hex = c.teinte ?? b.top; // (teinte : la couleur du sol choisie par le jeu, une pinède sombre)
     if (b.alt) hex = b.alt[Math.floor(rng() * b.alt.length)];
     _c.setHex(hex);
     const v = 0.93 + rng() * 0.12;

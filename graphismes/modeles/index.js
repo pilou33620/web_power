@@ -369,6 +369,7 @@ export function installerModeles(e, iles = [], { graine = 'archipel', tousLesMod
       return;
     }
     if (c.islet) { plusieurs(c, ['rocher', 'herbe_doree', 'pampa'], 2, PETIT); return; }
+    if (c.nature !== undefined) { if (c.nature) foret(c.nature, c); return; } // (un jeu choisit lui-même la végétation de ses cases : 'coniferes', 'vigne'… ; '' : rien)
     if (c.biome === 'beach') {
       if (sud) foret(tresSud && rng() < 0.4 ? 'palmeraie' : 'plage', c);
       else if (rng() < 0.4) plusieurs(c, ['pampa', 'herbe_doree', 'rocher'], 2, PETIT);

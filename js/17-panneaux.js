@@ -14,8 +14,8 @@ const OBJ = [
 function anCourant() { const a = S.an, e = Math.max(1, a.e); return { bas: a.bas / e * 100, coupure: a.coupure, sat: S.sat, co2: a.co2 / e, ...statsAnEau(a), ...statsAnDec(a) }; }
 function panneauAccueil() {
   const r = anCourant(), j = S.jourPrec || S.jour, prix = S.hist.reduce((a, h) => a + h.spot, 0) / Math.max(1, S.hist.length);
-  return `<div class="encart"><h3>${ere().an} · ${ere().nom}</h3><p>${ere().txt}${ERES[ERES.indexOf(ere()) + 1] ? ` Prochaine époque en ${ERES[ERES.indexOf(ere()) + 1].an} : ${ERES[ERES.indexOf(ere()) + 1].nom}.` : ''}</p></div>
-    <div class="encart"><h3>Objectif 2050 · ${DIFF[S.diff].nom}</h3><p>${CARTE.sous}. Électrifier la région à mesure qu’elle se peuple, puis rendre son électricité bas carbone sans coupure ni faillite. Le charbon doit avoir fermé avant 2032.</p>
+  return `<div class="encart"><h3>${ere().an} · ${ere().nom}</h3><p>${ere().txt}${ERES.find(e => e.an > ere().an) ? ` Prochaine époque en ${ERES.find(e => e.an > ere().an).an} : ${ERES.find(e => e.an > ere().an).nom}.` : ''}</p></div>
+    <div class="encart"><h3>Objectif 2050 · ${DIFF[S.diff].nom}</h3><p>${CARTE.sous}. ${CARTE.reel ? 'Garder une électricité bas carbone' : 'Électrifier la région à mesure qu’elle se peuple, puis rendre son électricité bas carbone'} sans coupure ni faillite. Le charbon doit avoir fermé avant 2032.</p>
     ${OBJ.map(([n, ok, v]) => `<div class="barre-l"><span style="width:auto;flex:1">${ok(r) ? '✓' : '✕'} ${n}</span><span style="width:auto;color:${ok(r) ? 'var(--vert)' : 'var(--rouge)'}">${v(r)}</span></div>`).join('')}
     <p class="verrou">${2050 - annee(S.min)} ans restants · année en cours depuis le 1er janvier</p></div>
     ${S.mandat ? `<div class="encart"><h3>Mandat de ${S.mandat.maire} · ${S.mandat.debut}–${S.mandat.fin}</h3><p>Priorité du mandat : « ${prioDe(S.mandat.prio).nom} » : ${prioDe(S.mandat.prio).txt.toLowerCase()}. Tenue aux élections de ${S.mandat.fin} : prime de ${euros(primeMandat())} et habitants satisfaits ; sinon, ils seront déçus.</p><div class="barre-l"><span style="width:auto;flex:1">${prioDe(S.mandat.prio).ok() ? '✓ Objectif tenu aujourd’hui' : '✕ Objectif pas encore tenu'}</span></div></div>` : `<p class="verrou">Premières élections municipales le 1er mars 2002.</p>`}
@@ -175,7 +175,7 @@ function panneauHex() {
   if (t.ville) {
     const v = t.ville;
     h += `<div class="encart"><h3>${v.nom} · ${nf(v.hab)} habitants</h3><div class="stat"><span>Demande</span><b>${nf(v.dem || 0)} MW</b><span>Alimentation</span><b style="color:var(${v.servie ? '--vert' : '--rouge'})">${v.servie ? 'Raccordée' : 'Coupée'}</b></div>
-      ${v.tuiles.map(x => `<div class="barre-l"><span style="width:auto;flex:1">${x === t ? '▸ ' : ''}${QUART[x.quartier].nom} · niveau ${x.niv || 1}</span><span>${nf(QUART[x.quartier].mw * kNiv(x) * facteurDemande(), 1)} MW</span></div>`).join('')}</div>
+      ${v.tuiles.map(x => `<div class="barre-l"><span style="width:auto;flex:1">${x === t ? '▸ ' : ''}${QUART[x.quartier].nom} · niveau ${x.niv || 1}</span><span>${nf(mwQ(x) * facteurDemande(), 1)} MW</span></div>`).join('')}</div>
       <p class="verrou">Les villes se raccordent en 63 kV sur leur centre. Elles grandissent seules : un quartier de plus sur un hexagone libre voisin, ou un quartier qui monte d’un niveau (jusqu’à 3).</p>${blocVilleEau(v)}${blocVilleDec(v)}`;
   } else if (t.occ) {
     const u = t.occ, ty = TYPES[u.type];
@@ -221,7 +221,7 @@ function panneauEau() {
     ${S.eau.acc && S.eau.acc.fin > S.min ? `<div class="journal-l mauvais"><span class="d">POLLUTION</span><span class="t">${S.eau.acc.nom} près de ${S.eau.acc.lieu}, jusqu’au ${dateTxt(S.eau.acc.fin)}. ${S.eau.acc.genre === 'riviere' ? 'Prises d’eau en aval touchées' : 'Captage contaminé'}${rd('alerte') ? ' : coupure automatique.' : ' : coupez les captages touchés depuis leur fiche.'}</span></div>` : ''}
     ${(S.eau.crises || []).filter(c => c.fin > S.min).map(c => `<div class="journal-l mauvais"><span class="d">CRISE</span><span class="t">${c.nom} à ${c.v}, jusqu’au ${dateTxt(c.fin)}.</span></div>`).join('')}
     <div class="encart"><h3>Ressource</h3>
-      ${RIV.length ? `<div class="barre-l"><span>Rivière</span><div class="jauge"><i style="width:${clamp(w.debit / 1.6, 0, 1) * 100}%;background:var(--eau)"></i></div><span>${nf(debitRiv(RIV.length * .6, w), 1)} m³/s</span></div>` : ''}
+      ${RIV.length ? `<div class="barre-l"><span>Rivière</span><div class="jauge"><i style="width:${clamp(w.debit / 1.6, 0, 1) * 100}%;background:var(--eau)"></i></div><span>${nf(CARTE.reel ? Math.max(...RIV.map(r => r.debit)) * w.debit : debitRiv(RIV.length * .6, w), 1)} m³/s</span></div>` : ''}
       <div class="barre-l"><span>Nappe</span><div class="jauge"><i style="width:${E.nappe * 100}%;background:${E.nappe < .35 ? 'var(--orange)' : 'var(--eau)'}"></i></div><span>${pc(E.nappe)}</span></div>
       ${a >= 1955 ? `<div class="barre-l"><span>Nappe profonde</span><div class="jauge"><i style="width:${E.profonde * 100}%;background:var(--eau)"></i></div><span>${pc(E.profonde)}</span></div>` : ''}
       <div class="stat"><span>Production</span><b>${nf(st.prod)} m³/j</b><span>Demande</span><b>${nf(st.dem)} m³/j</b><span>Prix du m³ (eau et assainissement)</span><b>${nf(st.prix, 2)} €</b>${rd('reut') ? `<span>Eaux usées réutilisées</span><b>${nf((E.reutQ || 0) * 96)} m³/j</b>` : ''}</div></div>

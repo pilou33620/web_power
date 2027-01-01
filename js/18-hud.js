@@ -59,14 +59,19 @@ function texteEtiDec(u) {  // [texte, alerte]
 }
 function placerEtiquettes() {
   const s = clamp(240 / distc, .7, 1.15), proche = distc < 430;
-  for (const v of VILLES) { if (!v.el) continue; ecran(v.centre.x, v.centre.top + 15, v.centre.z); v.el.style.transform = `translate(${VA.x}px, ${VA.y}px) translate(-50%, -100%) scale(${s})`; v.el.style.display = VA.z < 1 ? '' : 'none'; }
+  const places = [], tri = VILLES.length > 12, l = 165 * s, h = 33 * s;  // beaucoup de villes : les noms qui en couvriraient un autre se cachent, sauf ceux des plus grandes et des villes en difficulté ; en s'approchant, tous reviennent
+  for (const v of tri ? [...VILLES].sort((a, b) => b.el?.classList.contains('ko') - a.el?.classList.contains('ko') || b.hab - a.hab) : VILLES) {
+    if (!v.el) continue; ecran(v.centre.x, v.centre.top + 15, v.centre.z); const { x, y } = VA, vu = VA.z < 1 && !(tri && places.some(p => Math.abs(p[0] - x) < l && Math.abs(p[1] - y) < h));
+    if (vu) places.push([x, y]); v.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${s})`; v.el.style.display = vu ? '' : 'none';
+  }
   for (const u of UNITES) { if (!u.eti) continue; ecran(u.t.x, Math.max(u.t.top, 0) + 17, u.t.z); u.eti.style.display = proche && VA.z < 1 && reseauU(u) === vue ? '' : 'none'; u.eti.style.transform = `translate(${VA.x}px, ${VA.y}px) translate(-50%, -100%)`; }
 }
 const mini = $('#mini'), mctx = mini.getContext('2d'), fondMini = document.createElement('canvas'); fondMini.width = mini.width; fondMini.height = mini.height;
-const MX = OX + R * SQ3, MZ = OZ + R * 1.5, ech = Math.min(mini.width / (2 * MX), mini.height / (2 * MZ));
+let ech = 1;
 const versMini = (x, z) => [mini.width / 2 + x * ech, mini.height / 2 + z * ech];
 const hexCss = c => '#' + new THREE.Color(c).getHexString();
 function dessinerMini() {
+  ech = Math.min(mini.width / (2 * (OX + R * SQ3)), mini.height / (2 * (OZ + R * 1.5)));
   const c = fondMini.getContext('2d'); c.fillStyle = '#1b211a'; c.fillRect(0, 0, fondMini.width, fondMini.height);
   for (const t of LISTE) {
     c.beginPath(); for (let i = 0; i < 6; i++) { const [x, z] = coin(t, i, 1.02), [a, b] = versMini(x, z); i ? c.lineTo(a, b) : c.moveTo(a, b); }

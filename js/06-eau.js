@@ -107,7 +107,8 @@ function topoEau() {
   for (const v of VILLES) { v.res = RESEAUX.find(c => c.villes.includes(v)) || null; v.egout = EGOUTS.find(c => c.villes.includes(v)) || null; v.rivI = rivProche(v.centre); }
   for (const u of UNITES) if (estEauU(u)) { u.res = [...RESEAUX, ...EGOUTS].find(c => c.unites.includes(u)) || null; if (u.type === 'prise') u.rivI = Math.max(...voisins(u.t).filter(n => n.riviere !== undefined).map(n => n.riviere), 0); }
 }
-const rivProche = t => { let b = null, bd = 4; for (const r of RIV) if (r.riviere !== undefined) { const d = dist(r, t); if (d < bd) { bd = d; b = r.riviere; } } return b; };
+const rivProche = t => (t.rivP !== undefined ? t.rivP : t.rivP = rivProche0(t));  // (les cours d'eau ne bougent pas)
+const rivProche0 = t => { let b = null, bd = 4; for (const r of RIV) if (r.riviere !== undefined) { const d = dist(r, t); if (d < bd) { bd = d; b = r.riviere; } } return b; };
 
 // ------------------------------------------------------------ qualité de l'eau brute
 function brute(u, w, a) {
@@ -126,7 +127,7 @@ function brute0(u, w, a) {
 }
 const traiter = (v, etapes) => { const r = { ...v }; for (const e of etapes) for (const [k, f] of Object.entries(ETAPES[e].f)) r[k] *= f; return r; };
 const defauts = (q, a) => POLL.filter(([k, , , n, an]) => a >= an && q[k] > n).map(p => p[1]);
-const debitRiv = (i, w) => (.6 + 2.2 * i / Math.max(1, RIV.length)) * w.debit;  // m³/s
+const debit0 = i => RIV[i]?.debit ?? .6 + 2.2 * i / Math.max(1, RIV.length), debitRiv = (i, w) => debit0(i) * w.debit;  // m³/s
 const FERMES = [];  // fermes irriguées : indice de rivière le plus proche
 
 // ------------------------------------------------------------ un pas de 15 minutes
@@ -147,8 +148,8 @@ function pasEau(m) {
   // rivière : débit, débit réservé (loi de 1984), irrigation des fermes l'été, prélèvements de l'amont vers l'aval
   for (const f of FERMES) preleve[f] += .012 * irr * 900 * (irrTot ? 1 - irrR / irrTot : 1);
   const acc = E.acc && E.acc.fin > m ? E.acc : null;
-  const touche = u => acc && (acc.id === u.id || (acc.genre === 'riviere' && u.type === 'prise' && u.rivI >= acc.i));  // captage dans la pollution
-  const dispoRiv = i => { let p = 0; for (let k = 0; k <= i; k++) p += preleve[k]; return Math.max(0, debitRiv(i, w) * 900 - (a >= 1984 ? .1 * (.6 + 2.2 * i / RIV.length) * 900 : 0) - p); };
+  const touche = u => acc && (acc.id === u.id || (acc.genre === 'riviere' && u.type === 'prise' && enAval(acc.i, u.rivI) >= 0));  // captage dans la pollution
+  const dispoRiv = i => { let p = 0; for (const k of RIV[i]?.amonts || []) p += preleve[k]; return Math.max(0, debitRiv(i, w) * 900 - (a >= 1984 ? .1 * debit0(i) * 900 : 0) - p); };
   let pompeNappe = 0, pompeProf = 0;
   for (const C of RESEAUX) {
     const d = C.villes.reduce((s, v) => s + v.m3d, 0), U = C.unites.filter(u => !u.fin && !(u.panne > m) && u.dispo !== false && !(rd('alerte') && touche(u)) && alimente(u) > 0);  // sans électricité, les pompes s'arrêtent
@@ -208,12 +209,12 @@ function pasEau(m) {
   for (const v of VILLES) { const nt = v.usees - v.traite; r.nonTraite += nt; if (v.rivI !== null && v.rivI !== undefined) rej[v.rivI] += nt; }
   for (const u of UNITES) if (u.type === 'decharge' && !u.fin && u.rempli && !amel(u, 'casiers')) { const i = rivProche(u.t); if (i !== null) rej[i] += lixiviats(u, w); }  // jus de décharge, plus abondants quand il pleut
   // pollution de la rivière : les rejets se cumulent vers l'aval et s'auto-épurent un peu à chaque hexagone
-  let cum = 0; E.pollu = E.pollu || [];
-  for (let i = 0; i < RIV.length; i++) { cum = cum * .85 + rej[i]; E.pollu[i] = cum / Math.max(50, debitRiv(i, w) * 900) + (acc && acc.genre === 'riviere' && i >= acc.i ? 1.5 * .85 ** (i - acc.i) : 0); }
+  const cum = new Float64Array(RIV.length); E.pollu = E.pollu || [];
+  for (let i = 0; i < RIV.length; i++) { cum[i] = cum[i] * .85 + rej[i]; if (RIV[i].aval >= 0) cum[RIV[i].aval] += cum[i]; const n = acc && acc.genre === 'riviere' ? enAval(acc.i, i) : -1; E.pollu[i] = cum[i] / Math.max(50, debitRiv(i, w) * 900) + (n >= 0 ? 1.5 * .85 ** n : 0); }
   E.reutQ = reutQ;
   // nappes : recharge l'hiver, pompage
   const rech = (mo <= 2 || mo >= 10 ? 1.6 : mo >= 5 && mo <= 8 ? .35 : 1) * w.debit;
-  E.nappe = clamp(E.nappe + (80000 / 96 * rech - pompeNappe) / 4e7, 0, 1); E.profonde = clamp(E.profonde + (6000 / 96 - pompeProf) / 8e7, 0, 1);  // nappe alluviale ≈ 30 hm³ rechargés par an ; nappe profonde : réserve lente
+  const kn = CARTE.nappeK || 1; E.nappe = clamp(E.nappe + (80000 / 96 * rech - pompeNappe / kn) / 4e7, 0, 1); E.profonde = clamp(E.profonde + (6000 / 96 - pompeProf / kn) / 8e7, 0, 1);  // nappe alluviale ≈ 30 hm³ rechargés par an ; nappe profonde : réserve lente
   // coûts fixes : ouvrages et entretien des conduites ; amendes après la directive de 1991
   r.opex += UNITES.reduce((s, u) => s + (estEauU(u) && !u.fin ? TYPES[u.type].opexE * 1e3 * kOpex(u) : 0), 0) / (365 * 96) + ARETES.size * 2000 / (365 * 96);
   if (a >= 1992) r.amendes += r.nonTraite * .5;

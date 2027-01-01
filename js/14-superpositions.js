@@ -29,7 +29,7 @@ function dessinerFrontieres() {
   FRONT = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); FRONT.material.userData = {}; FRONT.renderOrder = 2; scene.add(FRONT);
 }
 const hexPlat = new THREE.CircleGeometry(R * .94, 6, Math.PI / 6); hexPlat.rotateX(-Math.PI / 2);
-const LENT = new THREE.InstancedMesh(hexPlat, new THREE.MeshBasicMaterial({ transparent: true, opacity: .66, depthWrite: false }), COLS * ROWS);  // la grille n'existe pas encore au chargement : LISTE est vide
+const LENT = new THREE.InstancedMesh(hexPlat, new THREE.MeshBasicMaterial({ transparent: true, opacity: .66, depthWrite: false }), GIRONDE.cols * GIRONDE.rows);  // (la plus grande des cartes)  // la grille n'existe pas encore au chargement : LISTE est vide
 LENT.renderOrder = 1; scene.add(LENT);
 const CA = new THREE.Color(), CB = new THREE.Color(), CC = new THREE.Color();
 const RAMPES = { vent: [0xe9f2f7, 0x2f6fc4], soleil: [0xfff3c4, 0xf07a1a], accept: [0xe5533f, 0x5cc46a], bon: [0xfaf6c8, 0x0f9a52], nappe: [0xe6f3fb, 0x1d64b8], nitr: [0xeaf6d6, 0xb4560f], bacs: [0x7be08a, 0xe5533f], nuis: [0xfff3c4, 0xb4560f] };
@@ -38,6 +38,7 @@ const TRACES = { conduite: 'p', egout: 'a', chaleur: 'c' };  // outils de tracé
 let mode = null, kvMode = 225, depart = null, apercu = null;
 function majLentille() {
   const k = mode ? (mode === 'ligne' || TRACES[mode] ? null : TYPES[mode].pot) : S.lentille;
+  LENT.count = LISTE.length;
   LISTE.forEach((t, i) => {
     let vis = false;
     if (mode === 'ligne' || TRACES[mode]) { vis = !!apercu && apercu.includes(t); CC.setHex(mode === 'ligne' ? 0xffe27a : 0x7cc4ff); }

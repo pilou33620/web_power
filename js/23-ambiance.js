@@ -4,13 +4,12 @@
 // b : une tuile, ou un ensemble de tuiles (la première atteinte termine) ; une route existante coûte moins cher, pour former des troncs communs
 // seul : un véhicule suit les routes tracées, sans quitter les cases de deja ; il ne coupe d'une case à l'autre là où le moteur ne trace pas de chaussée que s'il n'a pas d'autre chemin
 const cheminRoute = (a, b, deja = null, seul = false) => {
-  const fin = t => (b instanceof Set ? b.has(t) : t === b), d = new Map([[a, 0]]), bord = new Map(d), prev = new Map([[a, null]]), vu = new Set();  // bord : les tuiles atteintes, pas encore visitées
+  const fin = t => (b instanceof Set ? b.has(t) : t === b), d = new Map([[a, 0]]), prev = new Map([[a, null]]), vu = new Set(), { tas, pousser, tirer } = filePrio([0, a]);
   const poids = t => (t.t === 'montagne' ? 12 : t.t === 'colline' ? 2 : t.t === 'foret' ? 1.3 : t.ville ? .6 : t.occ || t.ferme ? 8 : 1) * (deja && deja.has(t) ? .4 : 1);  // la route contourne les quartiers, les fermes et les montagnes
   let bout = null;
-  for (;;) {
-    let t = null, m = Infinity; for (const [k, v] of bord) if (v < m) { m = v; t = k; }
-    if (!t) break; if (fin(t)) { bout = t; break; } vu.add(t); bord.delete(t);
-    for (const n of voisins(t)) if (!vu.has(n) && (fin(n) || (!n.brume && !estEau(n) && (!seul || deja.has(n))))) { const c = m + poids(n) + (seul && !MOTEUR.voie(caseM(t), caseM(n)) ? 50 : 0); if (c < (d.get(n) ?? Infinity)) { d.set(n, c); bord.set(n, c); prev.set(n, t); } }
+  while (tas.length) {
+    const [m, t] = tirer(); if (vu.has(t)) continue; if (fin(t)) { bout = t; break; } vu.add(t);
+    for (const n of voisins(t)) if (!vu.has(n) && (fin(n) || (!n.brume && !estEau(n) && (!seul || deja.has(n))))) { const c = m + poids(n) + (seul && !MOTEUR.voie(caseM(t), caseM(n)) ? 50 : 0); if (c < (d.get(n) ?? Infinity)) { d.set(n, c); prev.set(n, t); pousser([c, n]); } }
   }
   if (!bout) return null; const p = []; for (let t = bout; t; t = prev.get(t)) p.unshift(t); return p;
 };

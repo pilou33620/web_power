@@ -84,7 +84,7 @@ function menu() {
   const sv = lireSauvegarde();
   if (S.enJeu && !S.pause) { S.pause = true; S.pauseModale = true; }
   const cartes = [...Object.entries(CARTES), ['aleatoire', { nom: 'Carte aléatoire', sous: `Graine ${graineAlea}` }]];
-  modale(`<h2 class="logo" id="modale-titre">GridMaster</h2><p style="text-align:center">Électricité, eau et déchets d’une région qui grandit, de 2000 à 2050. Une ville nouvelle sort de terre sans aucune installation : à vous de bâtir ses centrales, son eau courante et sa collecte des déchets. Sans coupure ni faillite, avec en 2050 une électricité bas carbone, une eau potable conforme et des déchets valorisés.</p>
+  modale(`<h2 class="logo" id="modale-titre">GridMaster</h2><p style="text-align:center">Électricité, eau et déchets d’une région qui grandit, de 2000 à 2050. ${CARTES[carteChoisie]?.reel ? 'Les réseaux de la Gironde tournent déjà : à vous de les faire vivre, de les renouveler et de suivre la croissance des villes.' : 'Une ville nouvelle sort de terre sans aucune installation : à vous de bâtir ses centrales, son eau courante et sa collecte des déchets.'} Sans coupure ni faillite, avec en 2050 une électricité bas carbone, une eau potable conforme et des déchets valorisés.</p>
     ${S.enJeu ? '<button type="button" class="btn" data-act="fermer-modale">Reprendre la partie</button>' : ''}
     ${sv && !S.enJeu ? (ancienne(sv) ? `<p class="verrou">${MSG_ANCIENNE}</p>` : `<button type="button" class="btn" data-act="continuer">Continuer · ${sv.carte.nom} · ${dateTxt(sv.S.min)} · ${DIFF[sv.S.diff].nom}</button>`) : ''}
     <div class="section" style="margin-top:4px">Nouvelle partie · carte</div>

@@ -103,6 +103,8 @@ function raison(t, type) {
   if (ty.rd && !rd(ty.rd)) return `Recherche nécessaire : ${RDI[ty.rd].nom}`;
   if (estEau(t) && !ty.eau) return 'Hexagone d’eau';
   if (t.ville) return `Quartier de ${t.ville.nom}`;
+  if (t.site) return `Site remarquable : ${t.site}`;
+  if (type === 'barrage' && CARTE.reel) return 'Le relief de la Gironde est trop plat pour un barrage';
   if (t.occ) return `Déjà occupé : ${t.occ.nom}`;
   if (t === FRONT_T && type !== 'frontiere') return `Réservé à l’interconnexion (${TYPES.frontiere.an})`;
   if (type !== 'barrage' && type !== 'fil' && t.riviere !== undefined) return 'Rivière : usine hydraulique seulement';

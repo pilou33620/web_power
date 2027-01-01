@@ -2,11 +2,9 @@
 // ============================================================ lignes électriques
 // tracé au moindre coût : la montagne et la traversée d'un bras de mer peu profond coûtent plus cher, la haute mer est interdite
 const poidsHex = t => (t.t === 'montagne' ? 3 : t.t === 'cote' || t.t === 'lac' ? 2.5 : t.t === 'colline' ? 1.4 : t.t === 'foret' ? 1.2 : 1);
-const passable = (t, a, b) => t === a || t === b || (!t.brume && t.t !== 'mer' && !t.occ && t !== FRONT_T && (!t.ville || t.ville === a.ville || t.ville === b.ville));  // dans sa propre ville, la ligne passe en souterrain
+const passable = (t, a, b) => t === a || t === b || (!t.brume && !t.site && t.t !== 'mer' && !t.occ && t !== FRONT_T && (!t.ville || t.ville === a.ville || t.ville === b.ville));  // dans sa propre ville, la ligne passe en souterrain
 function chemin(a, b) {
-  const d = new Map([[a, 0]]), prev = new Map([[a, null]]), fait = new Set(), tas = [[0, a]];  // tas binaire : file de priorité
-  const pousser = e => { tas.push(e); let i = tas.length - 1; while (i) { const p = (i - 1) >> 1; if (tas[p][0] <= tas[i][0]) break; [tas[p], tas[i]] = [tas[i], tas[p]]; i = p; } };
-  const tirer = () => { const h = tas[0], f = tas.pop(); if (tas.length) { tas[0] = f; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < tas.length && tas[l][0] < tas[m][0]) m = l; if (r < tas.length && tas[r][0] < tas[m][0]) m = r; if (m === i) break; [tas[m], tas[i]] = [tas[i], tas[m]]; i = m; } } return h; };
+  const d = new Map([[a, 0]]), prev = new Map([[a, null]]), fait = new Set(), { tas, pousser, tirer } = filePrio([0, a]);
   while (tas.length) {
     const [dm, t] = tirer(); if (fait.has(t)) continue; if (t === b) break; fait.add(t);
     for (const n of voisins(t)) if (passable(n, a, b)) { const v = dm + poidsHex(n); if (v < (d.get(n) ?? Infinity)) { d.set(n, v); prev.set(n, t); pousser([v, n]); } }
@@ -169,7 +167,7 @@ function dessinerEau() {
   }
   // courant de la rivière
   const pts = []; for (const t of RIV) if (t.rivPts) for (const [x, z] of t.rivPts) pts.push(new THREE.Vector3(x, Math.max(t.top, 0) + .5, z));
-  for (let i = 1; i < pts.length; i++) if (i % 2 === 0) FLUX_EAU.push({ riv: true, a: pts[i - 1], b: pts[i], col: new THREE.Color(0xe8fbff), v: 6, taille: .55 });
+  for (let i = 1; i < pts.length; i++) if (i % 2 === 0 && pts[i].distanceTo(pts[i - 1]) < R) FLUX_EAU.push({ riv: true, a: pts[i - 1], b: pts[i], col: new THREE.Color(0xe8fbff), v: 6, taille: .55 });
   if (PART_EAU) { scene.remove(PART_EAU); PART_EAU.dispose(); }
   const n = FLUX_EAU.reduce((s, f) => s + (f.riv ? 1 : 2), 0);
   PART_EAU = particules(n);

@@ -31,7 +31,7 @@ function demande(m) {
   const P = profils(m), fd = facteurDemande(m), D = { res: 0, ter: 0, ind: 0, crit: 0, tot: 0, villes: [] };
   for (const v of VILLES) {
     const c = { v, tot: 0, res: 0, ter: 0, ind: 0, crit: 0 };
-    for (const t of v.tuiles) { const q = QUART[t.quartier], val = q.mw * kNiv(t) * fd * P[q.cat] * (q.cat === 'res' && v.chaudK ? 1 - (1 - 1 / P.chauf) * .8 * v.chaudK : 1); c[q.cat] += val; c.tot += val; }  // le réseau de chaleur remplace le chauffage électrique
+    for (const t of v.tuiles) { const q = QUART[t.quartier], val = mwQ(t) * fd * P[q.cat] * (q.cat === 'res' && v.chaudK ? 1 - (1 - 1 / P.chauf) * .8 * v.chaudK : 1); c[q.cat] += val; c.tot += val; }  // le réseau de chaleur remplace le chauffage électrique
     c.ind += v.eauMW || 0; c.tot += v.eauMW || 0;  // pompage et traitement de l'eau
     D.villes.push(c); for (const k of ['res', 'ter', 'ind', 'crit', 'tot']) D[k] += c[k];
   }

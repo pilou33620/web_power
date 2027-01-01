@@ -73,8 +73,8 @@ function resoudre(exclu = null, liste = ILES) {  // B·θ = P sur chaque île, a
     const { ids, idx, n, A, piv } = memes ? I.fac : factoriser(I, brs); if (!n) continue;
     const th = Float64Array.from(ids, k => INJ.get(k) || 0);
     for (let c = 0; c < n; c++) { const x = th[piv[c]]; th[piv[c]] = th[c]; th[c] = x; }
-    for (let c = 0; c < n; c++) for (let r = c + 1; r < n; r++) { const f = A[r][c]; if (f) th[r] -= f * th[c]; }
-    for (let r = n - 1; r >= 0; r--) { let v = th[r]; for (let k = r + 1; k < n; k++) v -= A[r][k] * th[k]; th[r] = v / A[r][r]; }
+    for (let r = 1; r < n; r++) { const L = A[r]; let v = th[r]; for (let c = 0; c < r; c++) v -= L[c] * th[c]; th[r] = v; }
+    for (let r = n - 1; r >= 0; r--) { const L = A[r]; let v = th[r]; for (let k = r + 1; k < n; k++) v -= L[k] * th[k]; th[r] = v / L[r]; }
     const ang = k => (idx.has(k) ? th[idx.get(k)] : 0);
     for (const b of brs) res.set(b, (ang(b.ba) - ang(b.bb)) / b.x);
   }

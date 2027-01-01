@@ -128,6 +128,7 @@ On construit dans la vue de chaque réseau. Ces trois vues restent en plein jour
   - Île de Kerlann (aucune interconnexion) ;
   - Bassin de Forgeval (industriels exigeants) ;
   - Carrefour des frontières (marché ouvert) ;
+  - **Gironde**, une carte réelle à 3 km par case : les 28 communes de la métropole de Bordeaux et 24 autres villes, à leur place et avec leur population de 2000, l'estuaire, sept cours d'eau, la forêt des Landes, les vignes, le bassin d'Arcachon. On reprend des réseaux déjà en service (Blayais, Ambès, incinérateur de Bègles, station Louis-Fargue, dette comprise) ; l'aéroport de Mérignac ne supporte aucune coupure ;
   - carte aléatoire, définie par une graine.
 - **Difficultés** : Facile, Normal, Difficile.
 
@@ -197,6 +198,7 @@ Le découpage reprend celui de web_cao : une page, un dossier `css/` et des scri
 | `js/01-moteur.js` | branche le moteur de web_engine_3D : canevas, caméra, boucle, plateau, ciel ; `MONDE`, le groupe où le jeu dessine en ses unités |
 | `js/01-outils.js` | utilitaires, grille hexagonale |
 | `js/02-terrain.js` | génération des cartes et du terrain |
+| `js/02b-gironde.js` | données de la carte de la Gironde, écrites par `outils/gironde.py` : ne pas modifier à la main |
 | `js/03-plateau.js` | la carte du jeu donnée au moteur (terrain, rivière, villes, fermes, terres inexplorées), quartiers posés sur les cases, aperçu avant la pose |
 | `js/05-catalogue.js` | catalogue des centrales et des postes, tensions des lignes |
 | `js/06-eau.js` | réseau d'eau : ouvrages, conduites, qualité, simulation |
@@ -204,6 +206,7 @@ Le découpage reprend celui de web_cao : une page, un dossier `css/` et des scri
 | `js/06c-territoire.js` | chaleur, fêtes, élections, plan de crise, vieillissement, cascades, déchets dangereux |
 | `js/07-epoques-rd.js` | époques de la campagne, recherche |
 | `js/08-installations.js` | état de la partie, construire, agrandir, spécialiser et démolir |
+| `js/08b-gironde.js` | la Gironde : terrain, villes, lieux, ouvrages et réseaux en service au départ |
 | `js/09-lignes.js` | lignes électriques et leurs règles de raccordement, dessin des lignes et des conduites |
 | `js/10-reseau.js` | topologie, flux de puissance, critère N-1 |
 | `js/11-meteo-demande.js` | soleil, météo, demande |
@@ -262,7 +265,7 @@ Options disponibles :
 
 | Option | Valeurs |
 |---|---|
-| `cartes=` | `valmont`, `littoral`, `plaine`, `ile`, `industrie`, `marche`, `aleatoire` |
+| `cartes=` | `valmont`, `littoral`, `plaine`, `ile`, `industrie`, `marche`, `gironde`, `aleatoire` |
 | `diffs=` | `facile`, `normal`, `difficile` |
 | `strats=` | `passif`, `fossile`, `vert` |
 | `graine=` | graine de la carte aléatoire |
@@ -271,6 +274,6 @@ Options disponibles :
 
 Le programme écrit `banc-resultats.json` et `banc-rapport.md`. Les résultats de référence sont dans [`banc/rapport-reference.md`](banc/rapport-reference.md).
 
-Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes, la sauvegarde, l'oubli des pannes et le tarif industriel. `node tutoriel.js <adresse du jeu>` joue les 22 étapes du tutoriel guidé à la souris et vérifie que chacune se valide (5 minutes environ sans carte graphique).
+Au même endroit, `node quartiers.js <adresse du jeu>` vérifie dans le vrai jeu les niveaux, les spécialités, la croissance des villes, la sauvegarde, l'oubli des pannes et le tarif industriel. `node gironde.js <adresse du jeu>` vérifie que les 52 villes de la Gironde sont servies dès le départ. `node tutoriel.js <adresse du jeu>` joue les 22 étapes du tutoriel guidé à la souris et vérifie que chacune se valide (5 minutes environ sans carte graphique).
 
 `node fluidite.js <adresse du jeu>` vérifie que le jeu passe tout seul en qualité légère sur un appareil trop lent (moins de 25 images par seconde pendant 8 s), sauf si le joueur a choisi sa qualité.

@@ -81,7 +81,7 @@ function choisirMode(m) {
   majBarre(); majAide(); majLentille(); couleurCables();
 }
 function enleverFantome() { if (fant) { jeter(fant); fant = null; fantT = null; } }
-const nomTuile = t => (t.brume ? 'Terres inexplorées' : t.ville ? `${t.ville.nom} · ${QUART[t.quartier].nom}` : t.occ ? t.occ.nom : t.riviere !== undefined ? `${TERR[t.t].nom} avec rivière` : TERR[t.t].nom);
+const nomTuile = t => (t.brume ? 'Terres inexplorées' : t.ville ? `${t.ville.nom} · ${QUART[t.quartier].nom}` : t.occ ? t.occ.nom : t.site ? t.site : t.riviere !== undefined ? `${TERR[t.t].nom} avec rivière` : TERR[t.t].nom);
 const potTexte = (t, k) => (k === 'vent' ? `vent ${nf(t.vent, 1)} m/s` : k === 'soleil' ? `${nf(900 + t.soleil * 110)} kWh/kWc/an` : k === 'eau' ? 'débit moyen 38 m³/s' : `acceptation ${nf(t.accept)} %`);
 const textesRecours = ['', 'Opposition locale : recours, chantier +50 %', 'Forte opposition : recours, chantier doublé'];
 function survoler(t, cx, cy) {

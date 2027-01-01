@@ -18,7 +18,7 @@ function pas(m, silencieux = false) {
   const opex = UNITES.reduce((a, u) => a + (u.fin ? 0 : u.cap * (amel(u, 'panneaux') ? .75 : 1) * (TYPES[u.type].opex || 0) * 1e3), 0) / (365 * 96) + e * 12 + eDist * DISTRIB * tarifEre(annee(m)) + LIGNES.reduce((a, l) => a + l.len * ENTRETIEN[l.kv], 0) / (365 * 96);
   const rdc = (S.rd.cours ? S.rd.budget : 0) * 1e6 / (365 * 96), prets = S.prets.reduce((a, p) => a + p.annuite, 0) / (365 * 96);
   pasChaleur(m);
-  for (const v of VILLES) if (v.tuiles.some(t => t.quartier === 'hopital') && (!v.servie || S.delestage > 1)) v.hopCoupe = (v.hopCoupe || 0) + 15;  // l'hôpital exige une électricité sans coupure
+  for (const v of VILLES) if (v.tuiles.some(critique) && (!v.servie || S.delestage > 1)) v.hopCoupe = (v.hopCoupe || 0) + 15;  // l'hôpital et l'aéroport exigent une électricité sans coupure
   const W = pasEau(m), amendes = (annee(m) >= 2032 && UNITES.some(u => estCharbon(u) && !u.fin && u.dispo) ? 40e6 / (365 * 96) : 0) + W.amendes;
   const bas = (prod.solaire || 0) + (prod.eolien || 0) + Math.max(0, prod.hydro || 0) + (prod.nucleaire || 0) + (prod.biomasse || 0) + Math.max(0, prod.stockage || 0);
   const ren = bas - (prod.nucleaire || 0), coupure = (S.demIlot + S.delestage) / Math.max(1, S.demTot) * 15;
@@ -58,7 +58,7 @@ function minuit(m) {
     + (annee(m) >= 1970 ? Math.min(3, UNITES.filter(u => ['step', 'lagunage'].includes(u.type) && !u.fin && !amel(u, 'desodo') && VILLES.some(v => v.tuiles.some(x => dist(x, u.t) <= 2))).length) : 0)  // odeurs des stations près des villes
     + Math.min(15, (E.crises || []).filter(c => c.fin > m).reduce((s, c) => s + (VILLES.find(v => v.nom === c.v)?.hab || 0), 0) / Math.max(1, VILLES.reduce((s, v) => s + v.hab, 0)) * 40);  // une épidémie marque les esprits
   const hopPen = Math.min(10, VILLES.reduce((s, v) => s + (v.hopCoupe || 0), 0) / 60 * 2) * exigence * (S.crise ? .5 : 1);  // groupes électrogènes du plan de crise
-  for (const v of VILLES) { if (v.hopCoupe) log(`L’hôpital de ${v.nom} a été privé d’électricité ${nf(v.hopCoupe)} minutes${S.crise ? ' (groupes électrogènes du plan de crise)' : ''}.`, 'mauvais'); v.hopCoupe = 0; }
+  for (const v of VILLES) { if (v.hopCoupe) log(`L’${v.tuiles.find(critique).quartier === 'aeroport' ? 'aéroport' : 'hôpital'} de ${v.nom} a été privé d’électricité ${nf(v.hopCoupe)} minutes${S.crise ? ' (groupes électrogènes du plan de crise)' : ''}.`, 'mauvais'); v.hopCoupe = 0; }
   S.hopPen = hopPen;
   if (S.crise) { const c = coutCrise() / 365; S.argent -= c; S.jour.opex += c; S.an.opex += c; }
   const d0 = date(m); if (d0.getUTCMonth() === 2 && d0.getUTCDate() === 1 && annee(m) >= (S.mandat?.fin ?? AN0 + 2)) elections(m);
@@ -129,16 +129,17 @@ function nouvelAn(m) {
   if (er) { S.ere = ERES.indexOf(er); log(`Nouvelle époque : ${er.nom}. ${er.txt}`, 'bon'); }
   rapportAnnuel(r, er);
 }
-const touche0 = u => { const c = S.eau.acc; return c && c.fin > S.min && (c.id === u.id || (c.genre === 'riviere' && u.type === 'prise' && u.rivI >= c.i)); };
+const touche0 = u => { const c = S.eau.acc; return c && c.fin > S.min && (c.id === u.id || (c.genre === 'riviere' && u.type === 'prise' && enAval(c.i, u.rivI) >= 0)); };
 const statsAnEau = a => ({ crises: a.crises || 0, acc: a.acc || 0, eauServi: 100 * (1 - a.m3m / Math.max(1, a.m3d)), eauConf: 100 * (1 - a.nc / Math.max(1, a.m3)), eauEpure: 100 * (1 - a.ut / Math.max(1, a.eu)) });
-const HAB = { centre: 30000, residentiel: 25000, affaires: 12000, industriel: 8000, hopital: 3000, village: 2500 };
+const critique = t => QUART[t.quartier].cat === 'crit';
+const HAB = { centre: 30000, residentiel: 25000, affaires: 12000, industriel: 8000, hopital: 3000, village: 2500, aeroport: 0, port: 0 };
 const kNiv = t => 1 + .15 * ((t.niv || 1) - 1);  // un quartier de niveau 3 loge et consomme 30 % de plus
-const habVille = v => Math.round(v.tuiles.reduce((a, t) => a + HAB[t.quartier] * kNiv(t), 0));
+const habVille = v => Math.round(v.tuiles.reduce((a, t) => a + habQ(t), 0));
 const COULEURS_V = ['#ffc94d', '#7cc0f2', '#ff9f8a', '#b8e07b', '#d9a6ff', '#ffb36b', '#8fe3d0', '#f2a1c8'];
 function intervalle(v, r) {
   const a = annee(S.min), base = { capitale: 9, ville: 12, village: 15 }[v.rang], boom = a >= 1946 && a < 1975 ? .6 : a < 1946 ? 1.1 : a >= 2000 ? 1.3 : 1;
   const mauvais = r && (r.coupure > 120 || S.sat < 45);  // une ville mal servie grandit moins vite
-  return Math.max(2, Math.round(base * boom / DIFF[S.diff].croit + (mauvais ? 3 : 0)));
+  return Math.max(2, Math.round(base * boom * (CARTE.lent || 1) / DIFF[S.diff].croit + (mauvais ? 3 : 0)));
 }
 function typeQuartier(v) {
   const a = annee(S.min);
@@ -152,12 +153,12 @@ const placeLibre = t => libre(t) && plat(t) && !t.occ && t.npyl === 0 && t !== F
 const TAILLE_MAX = { capitale: 12, ville: 7, village: 3 };
 function croissanceVille(v, r) {
   v.prochaine = annee(S.min) + intervalle(v, r);
-  if (v.tuiles.length >= TAILLE_MAX[v.rang]) return;  // la ville a atteint sa taille : sa demande ne monte plus qu'avec l'électrification
+  if (v.tuiles.length >= (CARTE.reel ? v.base + 2 : TAILLE_MAX[v.rang])) return;  // la ville a atteint sa taille : sa demande ne monte plus qu'avec l'électrification
   const cand = LISTE.filter(t => placeLibre(t) && v.tuiles.some(x => dist(x, t) === 1)).sort((a, b) => dist(a, v.centre) - dist(b, v.centre) || hache(a.q, a.r, 8) - hache(b.q, b.r, 8));
   const t = cand[0]; if (!t) { log(`${v.nom} manque de place pour s’étendre.`, 'alerte'); return; }
   const type = typeQuartier(v);
   ajouterQuartier(v, t, type, true);
-  log(`${v.nom} s’agrandit : nouveau ${QUART[type].nom.toLowerCase()} (+${nf(QUART[type].mw * facteurDemande(), 1)} MW).`, 'bon');
+  log(`${v.nom} s’agrandit : nouveau ${QUART[type].nom.toLowerCase()} (+${nf(mwQ(t) * facteurDemande(), 1)} MW).`, 'bon');
   if (v.rang === 'village' && v.tuiles.length >= 3) {  // le village devient une ville : son cœur devient un centre-ville
     const c = v.tuiles.find(x => x.quartier === 'village') || v.centre;
     c.quartier = 'centre'; dessinerQuartier(c, true);
@@ -178,7 +179,7 @@ function densifierVille(v, r) {
   log(`${v.nom} se densifie : ${QUART[t.quartier].nom.toLowerCase()} de niveau ${t.niv} (${nf(v.hab)} habitants).`, 'bon');
 }
 function fonderPeutEtre(r) {
-  if (VILLES.length >= 5) return;
+  if (VILLES.length >= 5) return;  // (la Gironde a déjà toutes les siennes)
   const a = annee(S.min), base = a < 1920 ? .08 : a < 1946 ? .09 : a < 1975 ? .15 : a < 1990 ? .08 : .05;
   const bon = S.sat > 50 && (!r || r.coupure < 60);
   if (!(VILLES.length === 1 && a >= AN0 + 3) && alea() > base * (bon ? 1 : .4)) return;

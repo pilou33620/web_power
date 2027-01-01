@@ -2,7 +2,7 @@
 // en parallèle dans Chromium sans affichage, puis écrit banc-resultats.json et banc-rapport.md.
 // Usage : node banc/banc.js [url-de-la-page-du-jeu, par défaut ../index.html] [cartes=valmont,littoral,...] [diffs=facile,normal,difficile] [strats=passif,fossile,vert] [paralleles=4] [graine=1001] [fin=2050] [sortie=banc]
 // fin=2010 arrête les parties au 1er janvier 2010 : des essais courts pendant un réglage.
-// Cartes : valmont, littoral, plaine, ile, industrie, marche, aleatoire. Prérequis : npm i playwright && npx playwright install chromium.
+// Cartes : valmont, littoral, plaine, ile, industrie, marche, gironde, aleatoire. Prérequis : npm i playwright && npx playwright install chromium.
 // Sans URL, le banc sert lui-même le dépôt (le moteur graphique est en modules, refusés en file://).
 const { chromium } = require('playwright');
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];  // WebGL logiciel : marche sans carte graphique

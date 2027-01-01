@@ -29,14 +29,16 @@ function prechauffer() {
 }
 function nouvellePartie(diff, def = carteDef('valmont')) {
   toutEffacer(); genererCarte(def); S = etatInitial(diff); S.carte = def; gs = 99 + (def.graine || 0); uid = 0; IMP.cap = 0;
-  installationsDepart(); dessinerFrontieres(); prechauffer();
-  log(`${AN0} · ${CARTE.nom}. ${VILLES[0].nom}, ville nouvelle de ${nf(VILLES[0].hab)} habitants, sort de terre sans aucune installation : environ ${nf(pointeEstimee())} MW à la pointe, de l’eau à capter et des déchets à collecter. Vous avez un an pour l’équiper, puis jusqu’en 2050 pour faire grandir la région.`);
-  log(`${ERES[0].nom} · ${ERES[0].txt}${FRONT_T ? ' L’interconnexion avec la région voisine attend à la frontière : une ligne 225 kV permet d’importer en attendant vos centrales.' : ' Sur une île, aucune interconnexion n’est possible.'}`, 'bon');
+  if (def.reel) reseauGironde(); else installationsDepart();
+  dessinerFrontieres(); prechauffer();
+  if (def.reel) log(`${AN0} · Gironde. Vous reprenez les réseaux de ${VILLES.length} villes et ${nf(habTot())} habitants : environ ${nf(pointeEstimee())} MW à la pointe, l’eau de toutes les communes et leurs déchets. Tout fonctionne, mais les ouvrages vieillissent, la nappe profonde baisse et les villes grandissent : tenez jusqu’en 2050.`);
+  else log(`${AN0} · ${CARTE.nom}. ${VILLES[0].nom}, ville nouvelle de ${nf(VILLES[0].hab)} habitants, sort de terre sans aucune installation : environ ${nf(pointeEstimee())} MW à la pointe, de l’eau à capter et des déchets à collecter. Vous avez un an pour l’équiper, puis jusqu’en 2050 pour faire grandir la région.`);
+  log(`${ere().nom} · ${ere().txt}${def.reel ? '' : FRONT_T ? ' L’interconnexion avec la région voisine attend à la frontière : une ligne 225 kV permet d’importer en attendant vos centrales.' : ' Sur une île, aucune interconnexion n’est possible.'}`, 'bon');
   S.enJeu = true; S.pause = false; S.vit = 1;
   if (BANC_ON) return;
   majBarre(); majLentilles(); majLentille(); couleurCables(); dessinerMini(); hud();
   ouvrir(!portrait() ? 'accueil' : 'carte');
-  cible.set(VILLES[0].centre.x + 30, 0, VILLES[0].centre.z + 20); distc = 330; majCam();
+  cible.set(VILLES[0].centre.x + 30, 0, VILLES[0].centre.z + 20); distc = def.reel ? 620 : 330; majCam();
   sauver();
 }
 const CLE = 'gridmaster-campagne-v2', VERSION_PARTIE = 2;  // v2 : installations et villes en quartiers, à trois niveaux
@@ -52,7 +54,7 @@ function donneesPartie() {
   const d = { version: VERSION_PARTIE, debut: AN0, S: { ...S, hist: S.hist.slice(-96), fhist: undefined, D: undefined }, uid, gs, carte: CARTE,
     unites: UNITES.map(u => ({ id: u.id, type: u.type, k: u.t.k, nom: u.nom, dispo: u.dispo, panne: u.panne, fin: u.fin, debut: u.debut, soc: u.soc, mode: u.mode, niv: u.niv, etapes: u.etapes, reut: u.reut, rempli: u.rempli, amelio: u.amelio, niveau: u.niveau, agr: u.agr, agrD: u.agrD })),
     aretes: [...ARETES.values()].map(e => [e.a.k, e.b.k, e.type, e.an]),
-    lignes: LIGNES.map(l => ({ id: l.id, a: l.a.k, b: l.b.k, kv: l.kv, fin: l.fin, hs: l.hs, chemin: l.tuiles.map(t => t.k) })), villes: VILLES.map(v => ({ nom: v.nom, couleur: v.couleur, rang: v.rang, rayon: v.rayon, i: v.i, prochaine: v.prochaine, fondee: v.fondee, grace: v.grace, base: v.base, bac: v.bac, moy: v.moy, sauvage: v.sauvage, centre: v.centre.k, prochNiv: v.prochNiv, tuiles: v.tuiles.map(t => [t.k, t.quartier, t.niv || 1]) })) };
+    lignes: LIGNES.map(l => ({ id: l.id, a: l.a.k, b: l.b.k, kv: l.kv, fin: l.fin, hs: l.hs, chemin: l.tuiles.map(t => t.k) })), villes: VILLES.map(v => ({ nom: v.nom, couleur: v.couleur, rang: v.rang, rayon: v.rayon, i: v.i, prochaine: v.prochaine, fondee: v.fondee, grace: v.grace, base: v.base, bac: v.bac, moy: v.moy, sauvage: v.sauvage, centre: v.centre.k, prochNiv: v.prochNiv, k: v.k, tuiles: v.tuiles.map(t => [t.k, t.quartier, t.niv || 1]) })) };
   return d;
 }
 const partieValide = d => d && typeof d === 'object' && d.S && typeof d.S.min === 'number' && DIFF[d.S.diff] && Array.isArray(d.unites) && Array.isArray(d.villes) && Array.isArray(d.lignes) && d.carte ? d : null;

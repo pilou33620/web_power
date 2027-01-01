@@ -2,9 +2,9 @@
 // ============================================================ terrain et cartes
 // (le dessus de chaque case, t.top, vient du relief du moteur : 03-plateau.js)
 const TERR = {
-  mer: { nom: 'Mer', col: 0x1d5a86, eau: true }, cote: { nom: 'Côte', col: 0xe6d49a, eau: true }, lac: { nom: 'Lac de retenue', col: 0xd2c88f, eau: true },
+  mer: { nom: 'Mer', col: 0x1d5a86, eau: true }, cote: { nom: 'Côte', col: 0xe6d49a, eau: true }, lac: { nom: 'Lac', col: 0xd2c88f, eau: true },
   prairie: { nom: 'Prairie', col: 0x84c450 }, plaine: { nom: 'Plaine cultivée', col: 0xc9c65c }, foret: { nom: 'Forêt', col: 0x5d9b3a },
-  colline: { nom: 'Collines', col: 0xa2b65a }, montagne: { nom: 'Montagne', col: 0x8f8879 }, ville: { nom: 'Ville', col: 0xd3c7a6 },
+  colline: { nom: 'Collines', col: 0xa2b65a }, montagne: { nom: 'Montagne', col: 0x8f8879 }, ville: { nom: 'Ville', col: 0xd3c7a6 }, dune: { nom: 'Dune', col: 0xf3e0a0 },
   brume: { nom: 'Terres inexplorées', col: 0xdcc79a },
 };
 const estEau = t => TERR[t.t].eau;
@@ -15,6 +15,7 @@ const CARTES = {
   littoral: { nom: 'Côte d’Émeraude', sous: 'Longue côte, vent de mer, éolien en mer', graine: 21, amp: .7, freq: .16, gu: .25, gv: -1, base: 0, mer: .3, coll: .15, mont: .04, foret: .25, plaine: .35, front: 'auto', villes: ['Port-Émeraude', 'Lannevez', 'Kerbihan', 'Ploumor', 'Trégastel-sur-Mer', 'Locmaria', 'Penhir'] },
   plaine: { nom: 'Grande plaine agricole', sous: 'Soleil, cultures et biomasse, peu de relief', graine: 33, amp: .55, freq: .14, gu: .2, gv: .15, base: 0, mer: .04, coll: .1, mont: .02, foret: .13, plaine: .6, front: 'auto', villes: ['Champvert', 'Blémont', 'Les Trois-Moulins', 'Vauxbrie', 'Saint-Fiacre', 'Orgemont', 'Beaumarais'] },
   ile: { nom: 'Île de Kerlann', sous: 'Sans interconnexion, tarifs majorés de 45 % par la péréquation', graine: 45, amp: .55, freq: .2, gu: 0, gv: 0, base: 0, ile: 1.6, mer: .42, coll: .14, mont: .06, foret: .25, plaine: .35, front: null, tarifK: 1.45, villes: ['Kerlann', 'Port-Tudy', 'Lanvaux', 'Kervillec', 'Pors-Hir', 'Le Stang', 'Kerdual'] },
+  gironde: { nom: 'Gironde', sous: 'Carte réelle à 3 km par case : Bordeaux et 51 autres villes, réseaux déjà en service', graine: 33, reel: true, front: 'est', frontLignes: 2, tarifK: .69, nappeK: 8, lent: 2, villes: [] },
   industrie: { nom: 'Bassin de Forgeval', sous: 'Usines exigeantes : 10 minutes de coupure par an au plus', graine: 58, amp: .7, freq: .18, gu: .7, gv: .2, base: 0, mer: .12, coll: .16, mont: .06, foret: .2, plaine: .45, front: 'auto', industriel: true, coupureMax: 10, demande: 1.2, villes: ['Forgeval', 'Acier-sur-Lys', 'Vernay', 'Hautcrassier', 'Saint-Éloi', 'Fonderie-les-Bains', 'Ferrières'] },
   marche: { nom: 'Carrefour des frontières', sous: 'Marché ouvert : gros échanges, prix volatils', graine: 64, amp: .6, freq: .15, gu: -.5, gv: .3, base: 0, mer: .14, coll: .14, mont: .04, foret: .22, plaine: .4, front: 'auto', prixVol: 1.8, exportK: .85, frontLignes: 2, villes: ['Trois-Frontières', 'Hallange', 'Lauterbourg', 'Sarrelinde', 'Rosselange', 'Wissenberg', 'Florange-le-Haut'] },
 };
@@ -31,8 +32,11 @@ const quantile = (vals, q) => { const s = [...vals].sort((a, b) => a - b); retur
 const QUART = {
   centre: { nom: 'Centre-ville', mw: 55, cat: 'ter' }, residentiel: { nom: 'Quartier résidentiel', mw: 35, cat: 'res' }, affaires: { nom: "Quartier d'affaires", mw: 45, cat: 'ter' },
   industriel: { nom: 'Zone industrielle', mw: 70, cat: 'ind' }, hopital: { nom: 'Hôpital (critique)', mw: 10, cat: 'crit' }, village: { nom: 'Village', mw: 9, cat: 'res' },
+  aeroport: { nom: 'Aéroport (critique)', mw: 25, cat: 'crit' }, port: { nom: 'Port', mw: 30, cat: 'ind' },
 };
-const libre = t => t && !t.brume && !estEau(t) && t.riviere === undefined && !t.ville && t.t !== 'montagne';
+// v.k : sur une carte réelle, ramène les logements et les bureaux d'une ville à sa vraie population
+const mwQ = t => QUART[t.quartier].mw * kNiv(t) * (['res', 'ter'].includes(QUART[t.quartier].cat) ? t.ville.k || 1 : 1), habQ = t => HAB[t.quartier] * kNiv(t) * (t.ville.k || 1);
+const libre = t => t && !t.brume && !estEau(t) && t.riviere === undefined && !t.ville && !t.site && t.t !== 'montagne';
 const plat = t => t.t === 'prairie' || t.t === 'plaine';
 const proche = (liste, x, z) => liste.sort((a, b) => Math.hypot(a.col - x, a.row - z) - Math.hypot(b.col - x, b.row - z))[0];
 function fonderVille(nom, centre, types, couleur, rang) {
@@ -42,8 +46,7 @@ function fonderVille(nom, centre, types, couleur, rang) {
   types.slice(1).forEach((type, i) => { const t = autour[i]; if (t) { Object.assign(t, { ville: v, quartier: type, t: 'ville' }); v.tuiles.push(t); } });
   v.base = v.tuiles.length; v.hab = v.tuiles.reduce((a, t) => a + ({ centre: 30000, residentiel: 25000, industriel: 8000, village: 2500 }[t.quartier] || 10000), 0); VILLES.push(v); return v;
 }
-function genererTerrain(def) {
-  CARTE = def; GRAINE = def.graine; nouvelleGrille(); RIV = []; VILLES = []; FRONT_T = null; BARRAGE_T = null;
+function inventerTerrain(def) {
   for (const t of LISTE) {
     const u = t.col / (COLS - 1), v = t.row / (ROWS - 1), dc = Math.hypot((u - .5) * 1.25, v - .5) * 1.6;
     t.e = def.amp * fbm(t.col * def.freq, t.row * def.freq) + def.gu * u + def.gv * v + def.base - (def.ile || 0) * dc;
@@ -92,6 +95,18 @@ function genererTerrain(def) {
     if (cote === 'auto') cote = Object.keys(bords).sort((a, b) => LISTE.filter(x => ok(x) && bords[b](x) < 5).length - LISTE.filter(x => ok(x) && bords[a](x) < 5).length)[0];
     FRONT_T = LISTE.filter(x => ok(x) && (def.abs ? x.row > ROWS * .4 && x.row < ROWS * .8 : true)).sort((a, b) => bords[cote](a) - bords[cote](b) || Math.abs(a.row - ROWS / 2) + Math.abs(a.col - COLS / 2) - Math.abs(b.row - ROWS / 2) - Math.abs(b.col - COLS / 2))[0] || null;
   }
+}
+// chaque case de rivière connaît la suivante (aval, −1 à l'embouchure) et toutes celles qui s'y déversent (amonts, elle comprise) ; les affluents passent avant leur fleuve dans RIV
+function lierRivieres() {
+  RIV.forEach((r, i) => { r.aval ??= i + 1 < RIV.length ? i + 1 : -1; r.amonts = [i]; });
+  for (const r of RIV) if (r.aval >= 0) RIV[r.aval].amonts.push(...r.amonts);
+}
+/** Le nombre de cases de rivière de i à j, en descendant ; −1 si j n'est pas en aval. */
+function enAval(i, j) { for (let n = 0; i >= 0; i = RIV[i].aval, n++) if (i === j) return n; return -1; }
+function genererTerrain(def) {
+  CARTE = def; GRAINE = def.graine; RIV = []; CHAINES = []; VILLES = []; SITES = []; FRONT_T = null; BARRAGE_T = null;
+  if (def.reel) terrainReel(); else { nouvelleGrille(); inventerTerrain(def); CHAINES = [[...RIV, RIV.at(-1)?.versMer].filter(Boolean)]; }
+  lierRivieres();
   for (const x of LISTE) { x.t0 = x.ville ? 'prairie' : x.t; }
   // hydrologie : distance à la rivière, nappe alluviale, sensibilité aux nitrates ; fermes sur les plaines et les prairies
   const d = new Map(), file = RIV.filter(x => x.riviere !== undefined); file.forEach(x => d.set(x, 0));
@@ -100,7 +115,7 @@ function genererTerrain(def) {
     x.dr = d.get(x) ?? 9;
     x.nappe = clamp(.85 * Math.max(0, 1 - x.dr / 3.5) + .5 * (fbm(x.col * .13 + 70, x.row * .13) - .3), 0, 1);
     x.nitr = clamp(({ plaine: .75, prairie: .4, foret: .08 }[x.t] ?? .2) + (hache(x.q, x.r, 11) - .5) * .25 + (x.dr <= 2 ? .1 : 0), 0, 1);
-    x.ferme = !x.brume && !x.ville && x.riviere === undefined && x !== FRONT_T && !SITES.includes(x) && VILLES.every(v => dist(v.centre, x) > 2) ? (x.t === 'plaine' && hache(x.q, x.r, 41) < .5 ? 'culture' : x.t === 'prairie' && hache(x.q, x.r, 41) < .2 ? 'elevage' : null) : null;
+    if (!def.reel) x.ferme = !x.brume && !x.ville && x.riviere === undefined && x !== FRONT_T && !SITES.includes(x) && VILLES.every(v => dist(v.centre, x) > 2) ? (x.t === 'plaine' && hache(x.q, x.r, 41) < .5 ? 'culture' : x.t === 'prairie' && hache(x.q, x.r, 41) < .2 ? 'elevage' : null) : null;
   }
 }
 // les riverains n'aiment pas ces voisins, sauf s'ils ont été équipés contre leur malus

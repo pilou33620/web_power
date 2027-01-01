@@ -6,7 +6,8 @@ const ERES = [
   { an: 2020, nom: 'La transition', txt: 'Le charbon doit fermer avant 2032. Batteries et éolien en mer.' },
   { an: 2035, nom: 'Le futur', txt: 'Petits réacteurs, hydrogène, et peut-être la fusion.' },
 ];
-const ere = (a = annee(S.min)) => [...ERES].reverse().find(e => a >= e.an) || ERES[0];
+const ere = (a = annee(S.min)) => { const e = [...ERES].reverse().find(e => a >= e.an) || ERES[0]; return e === ERES[0] && CARTE?.reel ? ERE_REEL : e; };
+const ERE_REEL = { an: 2000, nom: 'L’héritage', txt: 'Des réseaux bâtis depuis les années 1960 passent entre vos mains, avec leur dette : il faut les entretenir, les renouveler et suivre les villes qui grandissent.' };  // une carte réelle ne part pas de rien
 // électrification : demande par quartier, en fraction de celle de 2027
 const ELEC = [[1900, .02], [1920, .045], [1935, .075], [1946, .11], [1955, .19], [1965, .36], [1975, .58], [1985, .76], [1995, .88], [2010, .97], [2027, 1], [2040, 1.12], [2050, 1.25]];
 function elec(a) { for (let i = 1; i < ELEC.length; i++) if (a <= ELEC[i][0]) { const [a0, v0] = ELEC[i - 1], [a1, v1] = ELEC[i]; return v0 + (v1 - v0) * (a - a0) / (a1 - a0); } return ELEC.at(-1)[1]; }

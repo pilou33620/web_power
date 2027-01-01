@@ -95,11 +95,11 @@ const SECOURS = ['forage', 'prise', 'potab', 'pompage', 'dessal', 'step', 'tri',
 const villeProche = u => VILLES.reduce((b, v) => (!b || dist(v.centre, u.t) < dist(b.centre, u.t) ? v : b), null);
 function alimente(u) {  // 1 : tourne ; .5 : sur les groupes électrogènes du plan de crise ; 0 : arrêté
   if (!SECOURS.includes(u.type) || amel(u, 'secours') || annee(S.min) < 1920) return 1;
-  const vs = [...(u.res?.villes || []), ...VILLES.filter(v => dist(v.centre, u.t) <= 6)];  // les villes de son réseau, ou une ville proche, peuvent l'alimenter
-  return !vs.length || vs.some(v => v.servie) ? 1 : S.crise ? .5 : 0;
+  const res = u.res?.villes || [], pres = v => dist(v.centre, u.t) <= 6;  // les villes de son réseau, ou une ville proche, peuvent l'alimenter
+  return res.some(v => v.servie) || VILLES.some(v => v.servie && pres(v)) || (!res.length && !VILLES.some(pres)) ? 1 : S.crise ? .5 : 0;
 }
 
-const partCentre = () => VILLES.reduce((s, v) => s + v.tuiles.reduce((n, t) => n + (t.quartier === 'centre' ? kNiv(t) : 0), 0) * HAB.centre, 0) / habTot();
+const partCentre = () => VILLES.reduce((s, v) => s + v.tuiles.reduce((n, t) => n + (t.quartier === 'centre' ? habQ(t) : 0), 0), 0) / habTot();
 // ------------------------------------------------------------ déchets dangereux de l'industrie : à traiter à part, sinon stockés sur place
 const ddJour = () => VILLES.reduce((s, v) => s + v.tuiles.filter(t => t.quartier === 'industriel').length, 0) * .4 * sstep(1930, 1975, annee(S.min));
 function jourDangereux(m) {  // appelé par la journée des déchets ; renvoie [traité, coût]

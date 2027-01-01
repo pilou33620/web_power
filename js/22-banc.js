@@ -12,7 +12,7 @@ const reserveBot = () => seuilFaillite() * .25;  // le robot garde une réserve 
 const CF = { fil: .55, solaire: .13, eolien: .27, offshore: .42, biomasse: .7, nucleaire: .85, smr: .85, fusion: .85 };
 function pointeEstimee(ans = 0) {
   const f = { res: 1.3, ter: .6, ind: 1, crit: 1 }; let p = 0;
-  for (const v of VILLES) for (const t of v.tuiles) { const q = QUART[t.quartier]; p += q.mw * kNiv(t) * f[q.cat]; }
+  for (const v of VILLES) for (const t of v.tuiles) { const q = QUART[t.quartier]; p += mwQ(t) * f[q.cat]; }
   return p * elec(annee(S.min) + ans) * DIFF[S.diff].k * ((CARTE && CARTE.demande) || 1);
 }
 const capPrevue = u => u.cap + (u.agr ? TYPES[u.type].mw : 0);  // un agrandissement en chantier compte déjà
@@ -73,7 +73,7 @@ function reparerBot(suivi) {
   for (const p of postesB()) if (!p.fin && !sousTension(p.t)) { const c = [...postesB().filter(q => q !== p && !q.fin && sousTension(q.t)).map(q => q.t)]; if (relierA(p.t, 225, c)) n++; }
   for (const v of VILLES) {
     if (n >= 3) break;
-    const besoin = v.tuiles.reduce((a, t) => a + QUART[t.quartier].mw * kNiv(t) * { res: 1.3, ter: .6, ind: 1, crit: 1 }[QUART[t.quartier].cat], 0) * facteurDemande() * 1.5;
+    const besoin = v.tuiles.reduce((a, t) => a + mwQ(t) * { res: 1.3, ter: .6, ind: 1, crit: 1 }[QUART[t.quartier].cat], 0) * facteurDemande() * 1.5;
     const ls = LIGNES.filter(l => (l.a === v.centre || l.b === v.centre) && !(l.hs > S.min)), caps = ls.map(l => capLigne(l));
     if (!ls.length || caps.reduce((a, c) => a + c, 0) - Math.max(...caps) < besoin || !v.servie) {
       if (S.argent < 0) financer(taillePret() * 1e6);
