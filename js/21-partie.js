@@ -44,7 +44,7 @@ function nouvellePartie(diff, def = carteDef('valmont')) {
 const CLE = 'gridmaster-campagne-v2', VERSION_PARTIE = 2;  // v2 : installations et villes en quartiers, à trois niveaux
 let sauverKO = false, sauveA = 0;  // prévient une seule fois quand le navigateur refuse d'enregistrer ; l'heure de la dernière sauvegarde
 function sauver() {
-  if (!S?.enJeu || BANC_ON) return;
+  if (!S?.enJeu || BANC_ON || MAQUETTE) return;  // (la maquette n'écrase jamais la partie du joueur)
   sauveA = performance.now();
   try { localStorage.setItem(CLE, JSON.stringify(donneesPartie())); if (sauverKO) { sauverKO = false; log('La sauvegarde automatique fonctionne de nouveau.', 'bon'); } }
   catch (e) { if (!sauverKO) { sauverKO = true; log('Sauvegarde automatique impossible : le navigateur refuse d’enregistrer (navigation privée ou stockage plein). Exportez la partie depuis le menu pour ne pas la perdre.', 'mauvais'); toast('La partie n’est plus enregistrée : exportez-la depuis le menu.'); } }

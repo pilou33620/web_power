@@ -190,4 +190,4 @@ function enquete(t, type) {
     ${Object.entries(STRAT_ENQ).map(([k, [n, d]]) => `<button type="button" class="btn ${k === 'concerter' ? '' : 'secondaire'}" data-act="enquete" data-id="${k}">${n} · ${prixM(c * (k === 'indemniser' ? 1.15 : 1))} M€<small style="display:block;font-weight:700;opacity:.85">${d}</small></button>`).join('')}
     <button type="button" class="btn secondaire petit" data-act="fermer-modale">Renoncer</button>`);
 }
-function selectionner(t) { selT = t; placeAnneau(selR, t); ouvrir('hex'); }
+function selectionner(t) { selT = t; placeAnneau(selR, t); if (MAQUETTE) ficheMaquette(t); else ouvrir('hex'); }

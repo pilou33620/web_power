@@ -226,3 +226,16 @@ html[data-format="portrait"] .aide { bottom: auto; top: 68px; }
   .temps button { min-width: 38px; }
 }
 @media (prefers-reduced-motion: reduce) { .pill.critique .pt { animation: none; } }
+
+/* la maquette (index.html#maquette, js/26-maquette.js) : la carte seule, plein écran, et un petit panneau */
+html[data-maquette] :is(.barre, .nav, #panneau, #chantier, #temps, #lentilles, #carte-eq, #aide, #guide, #tourner, #bulle, #modale, .minicarte) { display: none !important; }
+html[data-maquette] #app { display: block; } html[data-maquette] main { height: 100%; }
+html[data-maquette=""] main::after { content: "Chargement de la Gironde…"; position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--fond); font: 600 24px var(--titre); }
+#maquette { left: max(12px, env(safe-area-inset-left, 0px)); top: max(12px, env(safe-area-inset-top, 0px)); width: min(340px, calc(100% - 24px)); padding: 12px; display: grid; gap: 8px; }
+#maquette h1 { margin: 0; font: 600 24px/1.1 var(--titre); } #maquette p { margin: 3px 0 0; font-size: 14px; font-weight: 700; color: var(--pale); }
+#maquette select, #maquette button { min-height: 44px; border-radius: 11px; border: 2px solid var(--bord); background: var(--fond2); color: var(--txt); font: 800 14px var(--corps); cursor: pointer; }
+#maquette select { width: 100%; padding: 0 10px; font-size: 16px; } #maquette select:focus-visible { outline: 3px solid var(--vert); outline-offset: 2px; }
+#maquette button { flex: 1 1 auto; padding: 0 8px; } #maquette button.actif { background: var(--or); color: var(--trait); }
+.mq-l { display: flex; gap: 6px; }
+@media (max-width: 700px) { #maquette { top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); } }
+html[data-maquette] body:is(:not([data-vue]), [data-vue=carte]) .ban small { display: none; }

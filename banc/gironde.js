@@ -14,9 +14,16 @@ const { chromium } = require('playwright'), assert = require('assert');
     const d = JSON.parse(JSON.stringify(donneesPartie())), avant = [habTot(), LIGNES.length, ARETES.size, UNITES.length]; charger(d); S.pause = true; o.relu = JSON.stringify(avant) === JSON.stringify([habTot(), LIGNES.length, ARETES.size, UNITES.length]); jours(2); o.etatRelu = etat();
     nouvellePartie('normal'); S.pause = true; o.retour = [E3.grid.cells.length, LISTE.length, VILLES.length]; return o;
   });
-  await b.close(); console.log(JSON.stringify(r));
+  // la maquette : la même carte sans le jeu, qui n'écrase pas la partie enregistrée
+  await p.goto('about:blank'); await p.goto(process.argv[2] + '?qualite=leger#maquette'); await p.waitForSelector('html[data-maquette=prete]', { state: 'attached' });
+  const m = await p.evaluate(() => {
+    const avant = localStorage.getItem(CLE), s = $('#mq-lieu'), o = [...s.options].find(o => o.textContent === 'Arcachon'); s.value = o.value; s.dispatchEvent(new Event('change')); sauver();
+    const v = VILLES.find(v => v.nom === 'Arcachon'), r = { villes: VILLES.length, lieux: s.options.length, nom: $('#mq-nom').textContent, pres: Math.abs(cible.x - v.centre.x) < 1, jour: heure(S.min), enJeu: S.enJeu, partie: JSON.parse(avant).carte.id, intacte: localStorage.getItem(CLE) === avant };
+    $('#mq-nuit').click(); r.nuit = heure(S.min); return r;
+  });
+  await b.close(); console.log(JSON.stringify(r)); assert.ok(m.lieux > 150); delete m.lieux; assert.deepEqual(m, { villes: 52, nom: 'Arcachon', pres: true, jour: 13, enJeu: false, partie: 'valmont', intacte: true, nuit: 23 });
   const bon = { sansCourant: [], sansEau: [], sansEgout: [], bacs: [], delestage: 0 };
   assert.equal(r.villes, 52); assert.equal(r.cases, 2852); assert.ok(r.hab > 8e5 && r.hab < 9e5); assert.deepEqual(r.etat, bon); assert.deepEqual(r.etatRelu, bon); assert.ok(r.relu); assert.ok(r.porte && !r.boucle);
   assert.deepEqual(r.affluents, ['Ciron', 'Dropt', 'Garonne', 'Dronne', 'Isle', 'Dordogne']); assert.equal(r.mer, 2); assert.deepEqual(r.retour, [630, 630, 1]); assert.deepEqual(erreurs, []);
-  console.log('gironde : les 52 villes sont servies dès le départ, rivières, sauvegarde et retour aux autres cartes, tout est bon');
+  console.log('gironde : les 52 villes sont servies dès le départ, rivières, sauvegarde, retour aux autres cartes et maquette, tout est bon');
 })().catch(e => { console.error(e.message); process.exit(1); });
