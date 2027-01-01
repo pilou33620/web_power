@@ -38,7 +38,7 @@ function nouvellePartie(diff, def = carteDef('valmont')) {
   if (BANC_ON) return;
   majBarre(); majLentilles(); majLentille(); couleurCables(); dessinerMini(); hud();
   ouvrir(!portrait() ? 'accueil' : 'carte');
-  cible.set(VILLES[0].centre.x + 30, 0, VILLES[0].centre.z + 20); distc = def.reel ? 620 : 330; majCam();
+  cible.set(VILLES[0].centre.x + 30, 0, VILLES[0].centre.z + 20); distc = def.reel ? 450 : 330; majCam();
   sauver();
 }
 const CLE = 'gridmaster-campagne-v2', VERSION_PARTIE = 2;  // v2 : installations et villes en quartiers, à trois niveaux

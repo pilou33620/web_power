@@ -45,6 +45,17 @@ const nomCourt = t => (t.ville ? t.ville.nom : t.occ ? (t.occ.type === 'poste' ?
 const ECH_KV = { 15: .5, 63: .9, 225: 1.25, 400: 1.6 }, PRISES_L = [[.463, .142], [.553, .105]], DECALS = [.42, -.42, .66, -.66, .2];
 const LIG_G = new THREE.Group(); E3.scene.add(LIG_G);
 const GEO_PYL = MOTEUR.pylone(), GEO_POSTE = MOTEUR.poste(), GEO_BOIS = E3.power.woodGeo;
+/** Une version légère d'un dessin : ses n plus grands triangles (de loin, les fines barres d'un pylône ne se voient plus). */
+function alleger(geo, n) {
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, T = [], V = [0, 1, 2].map(() => new THREE.Vector3());
+  for (let i = 0; i < p.count; i += 3) { V.forEach((v, k) => v.fromBufferAttribute(p, i + k)); T.push([V[1].sub(V[0]).cross(V[2].sub(V[0])).lengthSq(), i]); }
+  const garde = T.sort((a, b) => b[0] - a[0]).slice(0, n), o = new THREE.BufferGeometry();
+  for (const [nom, at] of Object.entries(g.attributes)) { const k = 3 * at.itemSize, A = new at.array.constructor(garde.length * k); garde.forEach(([, i], j) => A.set(at.array.subarray(i * at.itemSize, i * at.itemSize + k), j * k)); o.setAttribute(nom, new THREE.BufferAttribute(A, at.itemSize, at.normalized)); }
+  return o;
+}
+const LEGERS = new Map([[GEO_PYL, alleger(GEO_PYL, 90)], [GEO_POSTE, alleger(GEO_POSTE, 300)]]), LOIN_PYL = 45;
+/** Les pylônes et les petits postes d'un secteur éloigné prennent leur dessin léger. */
+function lodPylones() { for (const m of LIG_G.children) if (LEGERS.has(m.userData.geo)) m.geometry = m.boundingSphere.distanceToPoint(E3.camera.position) > LOIN_PYL ? LEGERS.get(m.userData.geo) : m.userData.geo; }
 const MAT_FIL = new THREE.MeshBasicMaterial({ vertexColors: true }), MAT_FIL_LOIN = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .75 });
 let lignesSales = false, FILS = null, sousLignes = new Set();
 /** Calcule la place des pylônes, des postes et des fils d'une ligne ; majLignes() les dessine toutes ensemble. */
@@ -87,7 +98,10 @@ function dessinerLigne(l) {
 function majLignes() {
   if (!lignesSales || BANC_ON) return; lignesSales = false;
   for (const o of [...LIG_G.children]) { LIG_G.remove(o); if (o.isInstancedMesh) o.dispose(); else o.geometry.dispose(); } FILS = null;
-  const lot = (geo, L) => { if (!L.length) return; const m = new THREE.InstancedMesh(geo, E3.buildings.bodyMat, L.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; L.forEach(([x, y, z, a, s], i) => m.setMatrixAt(i, MD.compose(VA.set(x, y, z), QD.setFromAxisAngle(AXEY, a), SD.setScalar(s)))); LIG_G.add(m); };
+  const lot = (geo, tous) => {  // par secteurs : ceux qui sont hors du champ ne sont pas dessinés
+    const S = new Map(); for (const p of tous) { const k = Math.floor(p[0] / 14) + ',' + Math.floor(p[2] / 14); (S.get(k) || S.set(k, []).get(k)).push(p); }
+    for (const L of S.values()) { const m = new THREE.InstancedMesh(geo, E3.buildings.bodyMat, L.length); m.castShadow = m.receiveShadow = true; L.forEach(([x, y, z, a, s], i) => m.setMatrixAt(i, MD.compose(VA.set(x, y, z), QD.setFromAxisAngle(AXEY, a), SD.setScalar(s)))); m.computeBoundingSphere(); m.userData.geo = geo; LIG_G.add(m); }
+  };
   const hauts = [], bois = [], postes = new Map(), X = [], I = [], F = [];
   for (const l of LIGNES) {
     for (const p of l.pylones) (l.kv === 15 ? bois : hauts).push([p.x, p.y, p.z, p.ang, ECH_KV[l.kv]]);

@@ -28,7 +28,7 @@ function tic(dt0) {
   animCiel(dt);
   HALO_M.eau.opacity = HALO_M.elec.opacity = HALO_M.dechets.opacity = DOUX ? .8 : .55 + Math.sin(maintenant / 330) * .3;
   animParticules(dt); animEau(dt); placerEtiquettes();
-  majRiviere(); majLignes();
+  majRiviere(); majLignes(); lodPylones();
   if (image++ % 8 === 0) majMini();
   // le bandeau et le panneau, quatre fois par seconde chacun, jamais dans la même image
   if ((rafraichi += dt) > .125) {
