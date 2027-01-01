@@ -75,7 +75,7 @@ Chaque hexagone bâti est un quartier de web_engine_3D, à trois niveaux.
 - **Eau** (touche 3) : captages, usines, châteaux d'eau et épurations en surbrillance bleue, conduites en transparence avec l'eau qui y coule ; les centrales s'assombrissent.
 - **Déchets** (touche 4) : décharges, centres de tri, incinérateurs et compostages en surbrillance orange ; les autres ouvrages s'assombrissent.
 
-On construit dans la vue de chaque réseau.
+On construit dans la vue de chaque réseau. Ces trois vues restent en plein jour ; la nuit et ses lumières se voient dans la vue Carte.
 
 ## Gestion de l'eau
 

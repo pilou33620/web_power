@@ -46,7 +46,8 @@ const debutPanne = new WeakMap();  // unité → minute du début de sa panne (h
 let meteoTic = 0, fumTic = 0, foudreTic = 2, lentTic = 0, moisVu = -1, cleEpid = '';
 function animCiel(dt) {
   const w = meteo(S.min), d = date(S.min), mo = d.getUTCMonth(), vite = !S.pause && VITESSES[S.vit][0] >= 1440;  // au-delà d'un jour par seconde, le ciel reste à midi plutôt que de clignoter
-  const A = E3.ambiance, W = E3.weather, but = vite ? 13 : heureMoteur(S.min), ec = ((but - A.hour + 36) % 24) - 12; A.setHour(A.hour + ec * Math.min(1, dt * 3));
+  // les vues des réseaux, où l'on construit, restent en plein jour
+  const A = E3.ambiance, W = E3.weather, but = vite || vue !== 'carte' ? 13 : heureMoteur(S.min), ec = ((but - A.hour + 36) % 24) - 12; A.setHour(A.hour + ec * Math.min(1, dt * 3));
   W.windBase = Math.min(1, .15 + clamp(w.vent / 25, 0, 1) * .6); W.s.windDir = .6 + Math.sin(S.min / 4000);
   if ((meteoTic -= dt) < 0) { meteoTic = vite ? 5 : 1; const g = genreMeteo(w, S.min); if (g !== W.current) W.set(g); MOTEUR.saison(SAISON_MOIS[mo]); }
   teinterPaysage(Math.min(1, dt * 6));  // les vues des réseaux assombrissent la carte
