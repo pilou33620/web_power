@@ -1,4 +1,4 @@
-// Essai des quartiers : niveaux, spécialités, croissance des villes, sauvegarde et oubli des pannes, dans le vrai jeu. Usage : node quartiers.js <url de la page du jeu> (même prérequis que banc.js).
+// Essai des quartiers : niveaux, spécialités, croissance des villes, sauvegarde, oubli des pannes et tarif industriel, dans le vrai jeu. Usage : node quartiers.js <url de la page du jeu> (même prérequis que banc.js).
 const { chromium } = require('playwright'), assert = require('assert');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 400, height: 300 } }), erreurs = [];
@@ -19,9 +19,10 @@ const { chromium } = require('playwright'), assert = require('assert');
     nouvellePartie('normal'); S.pause = true; S.min = S.grace + 1440; const m = [];
     S.jour.coupure = 4320; minuit(S.min); m.push(S.memCoup); for (let i = 0; i < 90; i++) minuit(S.min += 1440); return [...m, S.memCoup];
   });
+  const cher = await p.evaluate(() => { S.tarif.ind = 96; S.sat = 70; minuit(S.min += 1440); const juste = S.sat; S.tarif.ind = 240; S.sat = 70; minuit(S.min += 1440); return juste - S.sat; });  // l'industrie trop chère fâche aussi
   await b.close();
   assert.deepEqual(r.caps, [60, 120, 180]); assert.equal(r.pendant, 60); assert.ok(r.cout > 0 && r.refus.every(Boolean)); assert.equal(r.variante, 3);
   assert.deepEqual(r.specs.map(x => !x), [true, true, false]); assert.deepEqual([...r.pose].sort(), ['atelier', 'panneaux']);
-  assert.deepEqual(r.villes, [true, 3]); assert.deepEqual(r.relu, [3, 180, ['atelier', 'panneaux'], true]); assert.equal(r.ancienne, false); assert.equal(oubli[0], 280); assert.ok(oubli[1] < 20); assert.deepEqual(erreurs, []);
-  console.log('quartiers : niveaux, spécialités, villes, sauvegarde et oubli des pannes, tout est bon');
+  assert.deepEqual(r.villes, [true, 3]); assert.deepEqual(r.relu, [3, 180, ['atelier', 'panneaux'], true]); assert.equal(r.ancienne, false); assert.equal(oubli[0], 280); assert.ok(oubli[1] < 20); assert.ok(cher > 1.5); assert.deepEqual(erreurs, []);
+  console.log('quartiers : niveaux, spécialités, villes, sauvegarde, oubli des pannes et tarif industriel, tout est bon');
 })().catch(e => { console.error(e.message); process.exit(1); });
